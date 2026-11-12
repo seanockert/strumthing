@@ -13,20 +13,23 @@
   const hideBtn = $('[data-hide]');
   box.hidden = play.hidden = hideBtn.hidden = false;
 
-  // Select a chord: show its card, press its name, highlight it in the song. audio.js strums it.
+  // Select a chord: show its card and press its panel name. audio.js strums it.
   const pick = (key) => {
     if (!cards.some((c) => c.dataset.chordCard === key)) return;
     cards.forEach((c) => (c.hidden = c.dataset.chordCard !== key));
-    document.querySelectorAll('[data-strum]:not([data-chord-card] *)').forEach((b) => {
-      const on = b.dataset.strum === key;
-      if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', on);
-      else b.classList.toggle('is-picked', on);
-    });
+    panel.querySelectorAll('.panel-name').forEach((b) => b.setAttribute('aria-pressed', b.dataset.strum === key));
   };
+  // Song chords: only the tapped one flashes. The song does not keep a highlight.
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-strum]');
-    if (b && !b.closest('[data-chord-card]')) pick(b.dataset.strum);
+    if (!b || b.closest('[data-chord-card]')) return;
+    pick(b.dataset.strum);
+    if (b.closest('.panel-name')) return;
+    b.classList.remove('is-tapped');
+    void b.offsetWidth; // restart the animation
+    b.classList.add('is-tapped');
   });
+  document.addEventListener('animationend', (e) => e.target.classList?.remove('is-tapped'));
   pick(cards[0]?.dataset.chordCard);
 
   // Hide / Show the diagram and tools (portrait dock only). Saved in localStorage.
