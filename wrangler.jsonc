@@ -3,6 +3,8 @@
   "name": "chord-book",
   "main": "src/index.tsx",
   "compatibility_date": "2026-11-01",
+  // No preview URLs (preview-chord-book...). Only the main workers.dev URL serves the app.
+  "preview_urls": false,
   "assets": { "directory": "./public" },
   "rules": [{ "type": "Text", "globs": ["**/*.cho"], "fallthrough": true }],
   "observability": { "enabled": true }
