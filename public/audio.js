@@ -7,7 +7,7 @@
 // - [data-strum="G"] (button): strum svg[data-chord="G"]. Search order: closest [data-chord-card] or [popover],
 //   then the popover in its popovertarget, then the document. Empty value = first svg[data-frets] in that scope.
 //   Song page: lyric, bar and panel chord buttons find their svg in the .chord-panel cards.
-// - .chord-strip svg[data-frets] or [data-strum-target] (the svg or an element with it inside): strum.
+// - Any other tap on an svg[data-frets] (name, frets, margins): strum it.
 // - A strummed svg gets .is-strumming for a short time.
 // API: window.chordAudio = { pluck(midi, when?, gain?), strum(frets, capo?, opts?), context, noteFor, parseFrets }.
 // strum opts: { up?: high to low, gain?: 0-1 (default 1), when?: AudioContext time to start (default now) }.
@@ -131,8 +131,7 @@
       return;
     }
 
-    const target = t.closest('.chord-strip svg[data-frets], [data-strum-target]');
-    const chord = target && (target.matches('svg[data-frets]') ? target : target.querySelector('svg[data-frets]'));
+    const chord = t.closest('svg[data-frets]');
     if (chord) strumSvg(chord);
   }
 

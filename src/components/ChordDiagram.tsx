@@ -1,7 +1,7 @@
 import type { Chord } from '../chords';
 
-// strumButton: lg only. Adds a Strum button and wraps both in [data-chord-card] (audio.js hook).
-type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number; strumButton?: boolean };
+// Tap the diagram to strum it (audio.js). lg: tap a string to pluck it.
+type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number };
 
 // Geometry in viewBox units. CSS sets the real width.
 const GAP = 40; // space between strings
@@ -12,6 +12,7 @@ const FRETS = 5;
 const W = LEFT + GAP * 5 + 30;
 const H = NUT + FRET * FRETS + 14;
 const R = 17; // dot radius
+const HIT_TOP = NUT - 40; // string tap areas start under the chord name
 
 const sx = (s: number) => LEFT + s * GAP;
 // Center y of a dot at relative fret f.
@@ -21,19 +22,7 @@ const fy = (f: number) => NUT + (f - 0.5) * FRET;
 export const absFrets = (c: Chord) =>
   c.frets.map((f) => (f < 0 ? 'x' : f === 0 ? '0' : String(c.baseFret - 1 + f))).join(',');
 
-export const ChordDiagram = ({ strumButton, ...props }: Props) =>
-  strumButton && props.size === 'lg' ? (
-    <div class="chord-card stack-half" data-chord-card>
-      <Diagram {...props} />
-      <button type="button" class="button button-primary button-big" data-strum={props.chord.name}>
-        Strum
-      </button>
-    </div>
-  ) : (
-    <Diagram {...props} />
-  );
-
-const Diagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
+export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
   const { name, frets, fingers, barre, baseFret } = chord;
   // Strings that the barre covers at its fret get no own dot.
   const inBarre = (s: number) =>
@@ -108,10 +97,10 @@ const Diagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </g>
       )}
 
-      {/* Tall tap areas, one per string. Last so they are on top. */}
+      {/* Tall tap areas, one per string, below the name (tap the name to strum). Last so they are on top. */}
       {size === 'lg' &&
         frets.map((_, s) => (
-          <rect class="string-hit" data-string={String(s)} x={sx(s) - GAP / 2} y={0} width={GAP} height={H} fill="transparent" />
+          <rect class="string-hit" data-string={String(s)} x={sx(s) - GAP / 2} y={HIT_TOP} width={GAP} height={H - HIT_TOP} fill="transparent" />
         ))}
     </svg>
   );

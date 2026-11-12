@@ -331,16 +331,9 @@ button.is-picked,
   padding-inline: var(--size-base);
 }
 
-.song-by,
-.strum-text {
+.song-by {
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--muted);
-}
-
-/* Header copy of the strum: smaller, muted */
-.strum.strum-text {
-  font-size: 1.5rem;
   color: var(--muted);
 }
 
@@ -472,12 +465,11 @@ button.chord-name.is-picked {
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(12rem, 15rem);
+  grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-areas:
-    'card names play'
-    'card names speed'
-    'card names hear'
-    'card hide strum';
+    'card names names'
+    'card play speed'
+    'hide hear strum';
   align-items: center;
   gap: var(--size-half) var(--size-base);
   padding: var(--size-half) var(--size-base) max(var(--size-half), env(safe-area-inset-bottom));
@@ -505,11 +497,8 @@ button.chord-name.is-picked {
 .panel-card .chord-lg {
   width: auto;
   max-width: 100%;
-  height: min(20dvh, 13rem);
-}
-
-.panel-card .button {
-  align-self: stretch;
+  height: min(18dvh, 12rem);
+  cursor: pointer;
 }
 
 .panel-names {
@@ -521,21 +510,22 @@ button.chord-name.is-picked {
   min-width: 0;
 }
 
+/* Small diagram button for each song chord */
 .panel-name {
   flex: none;
-  min-width: 72px;
-  min-height: 64px;
-  padding-inline: var(--size-base);
+  padding: var(--size-quarter);
   background: var(--surface);
   color: var(--text);
   box-shadow: inset 0 0 0 2px var(--line);
-  font-size: 1.5rem;
-  font-weight: 900;
+}
+
+.panel-name .chord-sm {
+  width: 4.5rem;
 }
 
 .panel-hide {
   grid-area: hide;
-  justify-self: start;
+  justify-self: center;
   padding-inline: var(--size-base);
 }
 
@@ -562,6 +552,7 @@ button.chord-name.is-picked {
 
 .hear-button {
   grid-area: hear;
+  white-space: nowrap;
 }
 
 /* No room in the panel: Slow / Normal is enough */
@@ -580,13 +571,13 @@ button.chord-name.is-picked {
 /* Phones: diagram left, tools right, chord names below */
 @media (max-width: 34rem) {
   .chord-panel {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas:
-      'card play'
-      'card speed'
-      'card hear'
-      'card strum'
-      'names hide';
+      'card play play'
+      'card speed speed'
+      'card hear hear'
+      'card strum strum'
+      'names names hide';
   }
 
   .panel-card .chord-lg {
@@ -674,8 +665,8 @@ button.chord-name.is-picked {
     grid-area: strum;
   }
 
-  .panel-name {
-    font-size: 1.5rem;
+  .panel-name .chord-sm {
+    width: 4.75rem;
   }
 
   /* Shorter buttons (still above 56px) leave more height for the diagram */

@@ -64,11 +64,11 @@ const Stroke = ({ t }: { t: string }) => (
   </svg>
 );
 
-// "D - D U" -> one icon per eighth-note slot. Panel copy has data-slot (practice.js lights it up).
-const Strum = ({ pattern, slots = true }: { pattern: string; slots?: boolean }) => (
-  <p class={slots ? 'strum' : 'strum strum-text'} aria-label={`Strum: ${pattern.replace(/-/g, 'rest')}`}>
+// "D - D U" -> one icon per eighth-note slot. practice.js lights up the slot that plays.
+const Strum = ({ pattern }: { pattern: string }) => (
+  <p class="strum" aria-label={`Strum: ${pattern.replace(/-/g, 'rest')}`}>
     {pattern.split(/\s+/).map((t, i) => (
-      <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-stroke={t} data-slot={slots ? i : undefined}>
+      <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-stroke={t} data-slot={i}>
         <Stroke t={t} />
       </span>
     ))}
@@ -115,17 +115,14 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
       {list.map((k, i) => (
         <div class="panel-card" data-chord-card={k} hidden={i > 0}>
           <ChordDiagram chord={chords[k]} size="lg" capo={song.capo} />
-          {/* Empty data-strum: strum the svg in this card */}
-          <button type="button" class="button button-primary button-big" data-strum="">
-            Strum
-          </button>
         </div>
       ))}
     </div>
+    {/* Small diagram of each song chord. Tap: select + strum. */}
     <div class="panel-names" role="group" aria-label="Song chords">
       {list.map((k, i) => (
-        <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)}>
-          {chords[k].name}
+        <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)} aria-label={chords[k].name}>
+          <ChordDiagram chord={chords[k]} capo={song.capo} />
         </button>
       ))}
     </div>
@@ -149,7 +146,6 @@ export const SongPage = ({ song }: { song: Song }) => {
             <h1>{song.title}</h1>
             {song.artist && <p class="song-by">{song.artist}</p>}
             {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
-            {song.strum && <Strum pattern={song.strum} slots={false} />}
             {song.listen && (
               <a href={song.listen} class="button button-quiet" target="_blank" rel="noopener">
                 Listen
