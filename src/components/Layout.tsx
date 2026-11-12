@@ -11,12 +11,12 @@ export const Layout = ({ title, active, bare, children }: Props) => html`<!docty
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <meta name="theme-color" content="#fff8ee" media="(prefers-color-scheme: light)" />
       <meta name="theme-color" content="#1c1712" media="(prefers-color-scheme: dark)" />
-      <title>{title === 'Chord Book' ? title : `${title} · Chord Book`}</title>
+      <title>{title === 'Strumthing' ? title : `${title} · Strumthing`}</title>
       <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <meta name="mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-title" content="Chord Book" />
+      <meta name="apple-mobile-web-app-title" content="Strumthing" />
       <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       <link rel="stylesheet" href="/app.css" />
       <script src="/audio.js" defer></script>

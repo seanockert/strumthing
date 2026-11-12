@@ -1,4 +1,4 @@
-# Chord Book: plan
+# Strumthing: plan
 
 A simple chord and song viewer for one beginner on one iPad. No login, no ads, works offline.
 
@@ -199,7 +199,7 @@ Page scripts are ES modules (`type="module"`). `audio.js` and `practice.js` are 
 ## File structure
 
 ```
-guitar/
+strumthing/
   src/
     index.tsx           # Hono app + routes
     chords.ts           # chord shapes (from chords-db)

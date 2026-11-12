@@ -1,6 +1,6 @@
 {
-  "name": "Chord Book",
-  "short_name": "Chords",
+  "name": "Strumthing",
+  "short_name": "Strumthing",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

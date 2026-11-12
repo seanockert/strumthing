@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Chord Book icon: a small chord diagram (G) on the app's dark background. Full bleed: iOS and Android mask the corners. -->
+  <!-- Strumthing icon: a small chord diagram (G) on the app's dark background. Full bleed: iOS and Android mask the corners. -->
   <rect width="512" height="512" fill="#1c1712"/>
   <g stroke="#fbf5ec" stroke-width="10" stroke-linecap="round">
     <line x1="136" y1="136" x2="376" y2="136" stroke-width="22"/>
