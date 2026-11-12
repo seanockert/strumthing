@@ -1,6 +1,6 @@
 {title: Thinking Out Loud}
 {artist: Ed Sheeran}
-{level: 2}
+{level: 3}
 {bpm: 79}
 {capo: 0}
 {strum: D - D U - U D U}
@@ -15,12 +15,13 @@
 
 {chorus: Pre-Chorus}
 | D | D/F# | G | A |
-| D | D/F# | G | A |
+| Em | A | D | D |
 
 {chorus}
 | D | D/F# | G | A |
 | D | D/F# | G | A |
-| G | A | D | D |
+| Bm | A | G | D/F# |
+| Em | A | D | D |
 
 {outro}
 | G | A | D |
