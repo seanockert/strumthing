@@ -350,6 +350,79 @@ button:active {
   }
 }
 
+/* Song list */
+.can-play {
+  min-height: 72px;
+  background: var(--unknown-bg);
+  color: var(--text);
+}
+
+.can-play[aria-pressed='true'] {
+  background: var(--known-bg);
+  color: var(--known);
+  box-shadow: inset 0 0 0 3px var(--known);
+}
+
+.can-play[aria-pressed='true']::before {
+  content: '✓';
+}
+
+.song-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--size-2x);
+}
+
+/* .card sets display: block, so set flex here */
+.song-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-base);
+  min-height: 12rem;
+  transition: transform 0.08s;
+}
+
+.song-card:active {
+  transform: scale(0.98);
+}
+
+.can-play[hidden],
+.song-card[hidden],
+.song-group[hidden],
+.song-empty[hidden] {
+  display: none;
+}
+
+.song-title {
+  font-size: clamp(1.5rem, 1.3rem + 0.75vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+
+.song-artist {
+  margin-top: calc(var(--size-half) * -1);
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.level-dots {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.dot.is-on {
+  background: var(--accent);
+}
+
+.song-card .chip {
+  font-size: 1.1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

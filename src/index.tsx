@@ -1,18 +1,11 @@
 import { Hono } from 'hono';
 import { Layout } from './components/Layout';
 import { ChordsPage } from './pages/ChordsPage';
+import { SongsPage } from './pages/SongsPage';
 
 const app = new Hono();
 
-app.get('/', (c) =>
-  c.html(
-    <Layout title="Chord Book" active="songs">
-      <h1>Chord Book</h1>
-      <p class="lead">Songs are coming soon.</p>
-      <a href="/chords" class="button">See chords</a>
-    </Layout>,
-  ),
-);
+app.get('/', (c) => c.html(<SongsPage />));
 
 app.get('/chords', (c) => c.html(<ChordsPage />));
 
