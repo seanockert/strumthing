@@ -13,6 +13,20 @@ import scarboroughFair from '../songs/scarborough-fair.cho';
 import swingLowSweetChariot from '../songs/swing-low-sweet-chariot.cho';
 import twinkleTwinkle from '../songs/twinkle-twinkle.cho';
 
+import countOnMe from '../songs/count-on-me.cho';
+import horseWithNoName from '../songs/horse-with-no-name.cho';
+import imYours from '../songs/im-yours.cho';
+import justTheWayYouAre from '../songs/just-the-way-you-are.cho';
+import perfect from '../songs/perfect.cho';
+import photograph from '../songs/photograph.cho';
+import riptide from '../songs/riptide.cho';
+import shapeOfYou from '../songs/shape-of-you.cho';
+import standByMe from '../songs/stand-by-me.cho';
+import theLazySong from '../songs/the-lazy-song.cho';
+import thinkingOutLoud from '../songs/thinking-out-loud.cho';
+import threeLittleBirds from '../songs/three-little-birds.cho';
+import wonderwall from '../songs/wonderwall.cho';
+
 // Slug = file name without .cho.
 const learnerFiles: Record<string, string> = {
   'amazing-grace': amazingGrace,
@@ -28,15 +42,37 @@ const learnerFiles: Record<string, string> = {
   'twinkle-twinkle': twinkleTwinkle,
 };
 
+const popFiles: Record<string, string> = {
+  'count-on-me': countOnMe,
+  'horse-with-no-name': horseWithNoName,
+  'im-yours': imYours,
+  'just-the-way-you-are': justTheWayYouAre,
+  perfect,
+  photograph,
+  riptide,
+  'shape-of-you': shapeOfYou,
+  'stand-by-me': standByMe,
+  'the-lazy-song': theLazySong,
+  'thinking-out-loud': thinkingOutLoud,
+  'three-little-birds': threeLittleBirds,
+  wonderwall,
+};
+
 const byLevelThenTitle = (a: Song, b: Song) =>
   a.level - b.level || a.title.localeCompare(b.title);
 
-// Public-domain songs with full lyrics.
-export const learnerSongs: Song[] = Object.entries(learnerFiles)
-  .map(([slug, text]) => parse(slug, text))
-  .sort(byLevelThenTitle);
+const load = (files: Record<string, string>): Song[] =>
+  Object.entries(files)
+    .map(([slug, text]) => parse(slug, text))
+    .sort(byLevelThenTitle);
 
-// All songs, sorted by level then title. Pop songs (CHD-13) go here too.
-export const songs: Song[] = [...learnerSongs].sort(byLevelThenTitle);
+// Public-domain songs with full lyrics.
+export const learnerSongs: Song[] = load(learnerFiles);
+
+// Modern songs: chords, sections, capo and strum only. No lyrics (copyright).
+export const popSongs: Song[] = load(popFiles);
+
+// All songs, sorted by level then title.
+export const songs: Song[] = [...learnerSongs, ...popSongs].sort(byLevelThenTitle);
 
 export const getSong = (slug: string): Song | undefined => songs.find((s) => s.slug === slug);

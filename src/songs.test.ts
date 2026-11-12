@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chords } from './chords';
-import { getSong, learnerSongs, songs } from './songs';
+import { getSong, learnerSongs, popSongs, songs } from './songs';
 
 describe('songs', () => {
   it('loads all 11 learner songs', () => {
@@ -47,4 +47,37 @@ describe('songs', () => {
   it('learner songs have lyrics', () => {
     for (const song of learnerSongs) expect(song.hasLyrics, song.slug).toBe(true);
   });
+});
+
+describe('pop songs', () => {
+  it('loads all 13 pop songs', () => {
+    expect(popSongs).toHaveLength(13);
+  });
+
+  it('are all in songs', () => {
+    for (const song of popSongs) expect(getSong(song.slug)).toBe(song);
+  });
+
+  for (const song of popSongs) {
+    describe(song.slug, () => {
+      // Lyrics are copyrighted. Bar lines only.
+      it('has no lyrics', () => {
+        expect(song.hasLyrics).toBe(false);
+        for (const s of song.sections) {
+          for (const line of s.lines) expect('bars' in line, s.label).toBe(true);
+        }
+      });
+
+      it('has artist, bpm, strum and listen', () => {
+        expect(song.artist).toBeTruthy();
+        expect(song.bpm).toBeGreaterThan(0);
+        expect(song.strum).toBeTruthy();
+        expect(song.listen).toMatch(/^https:\/\/www\.youtube\.com\/(watch\?v=|results\?search_query=)/);
+      });
+
+      it('has max 4 chords if level 1 or 2', () => {
+        if (song.level <= 2) expect(song.chords.length).toBeLessThanOrEqual(4);
+      });
+    });
+  }
 });
