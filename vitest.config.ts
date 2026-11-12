@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // Load .cho files as a default-export string, like the wrangler Text rule.
 export default defineConfig({
@@ -10,4 +10,6 @@ export default defineConfig({
       },
     },
   ],
+  // Skip agent worktrees.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
 });
