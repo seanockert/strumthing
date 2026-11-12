@@ -11,6 +11,7 @@
   --primary-text: #ffffff;
   --selected-bg: #d2f1ec;
   --chord: #0f766e;
+  --star: #e0a400;
   --known: #2f9e44;
   --known-bg: #d3f9d8;
   --unknown-bg: #ece6dc;
@@ -32,6 +33,7 @@
     --primary-text: #10201e;
     --selected-bg: #213c38;
     --chord: #7fe0d3;
+    --star: #ffd23f;
     --known: #69db7c;
     --known-bg: #1e3a24;
     --unknown-bg: #3a3129;
@@ -953,7 +955,7 @@ button.chord-name.is-picked {
 }
 
 .star-toggle[aria-pressed='true'] {
-  color: var(--primary);
+  color: var(--star);
 }
 
 .star-toggle[aria-pressed='true'] svg {
