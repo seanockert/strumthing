@@ -3,15 +3,15 @@ import { parse, type Song } from './parse';
 
 import amazingGrace from '../songs/amazing-grace.cho';
 import downInTheValley from '../songs/down-in-the-valley.cho';
-import frereJacques from '../songs/frere-jacques.cho';
 import happyBirthday from '../songs/happy-birthday.cho';
 import houseOfTheRisingSun from '../songs/house-of-the-rising-sun.cho';
-import kumbaya from '../songs/kumbaya.cho';
+import jingleBells from '../songs/jingle-bells.cho';
+import oldMacdonald from '../songs/old-macdonald.cho';
 import ohWhenTheSaints from '../songs/oh-when-the-saints.cho';
 import rowRowRowYourBoat from '../songs/row-row-row-your-boat.cho';
 import scarboroughFair from '../songs/scarborough-fair.cho';
-import swingLowSweetChariot from '../songs/swing-low-sweet-chariot.cho';
 import twinkleTwinkle from '../songs/twinkle-twinkle.cho';
+import waltzingMatilda from '../songs/waltzing-matilda.cho';
 
 import countOnMe from '../songs/count-on-me.cho';
 import horseWithNoName from '../songs/horse-with-no-name.cho';
@@ -31,15 +31,15 @@ import wonderwall from '../songs/wonderwall.cho';
 const learnerFiles: Record<string, string> = {
   'amazing-grace': amazingGrace,
   'down-in-the-valley': downInTheValley,
-  'frere-jacques': frereJacques,
   'happy-birthday': happyBirthday,
   'house-of-the-rising-sun': houseOfTheRisingSun,
-  kumbaya,
+  'jingle-bells': jingleBells,
+  'old-macdonald': oldMacdonald,
   'oh-when-the-saints': ohWhenTheSaints,
   'row-row-row-your-boat': rowRowRowYourBoat,
   'scarborough-fair': scarboroughFair,
-  'swing-low-sweet-chariot': swingLowSweetChariot,
   'twinkle-twinkle': twinkleTwinkle,
+  'waltzing-matilda': waltzingMatilda,
 };
 
 const popFiles: Record<string, string> = {
