@@ -44,6 +44,15 @@ describe('songs', () => {
     });
   }
 
+  it.each([
+    ['row-row-row-your-boat', ['C', 'G']],
+    ['old-macdonald', ['C', 'D', 'G']],
+    ['jingle-bells', ['C', 'D', 'G']],
+    ['waltzing-matilda', ['C', 'D', 'Em', 'G']],
+  ])('%s uses the expected chords', (slug, expected) => {
+    expect([...(getSong(slug)?.chords ?? [])].sort()).toEqual(expected);
+  });
+
   it('learner songs have lyrics', () => {
     for (const song of learnerSongs) expect(song.hasLyrics, song.slug).toBe(true);
   });

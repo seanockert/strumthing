@@ -219,8 +219,8 @@ Import `.cho` files as text with a wrangler `rules` entry (`type: "Text"`, `glob
 ## Seed songs
 
 **Learner songs** (public domain, full lyrics):
-- Level 1: Row Row Row Your Boat, Frère Jacques, Down in the Valley, Twinkle Twinkle, Oh When the Saints, Happy Birthday, Kumbaya
-- Level 2: Amazing Grace, Swing Low Sweet Chariot, Scarborough Fair
+- Level 1: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Down in the Valley, Twinkle Twinkle, Oh When the Saints, Happy Birthday
+- Level 2: Amazing Grace, Waltzing Matilda, Scarborough Fair
 - Level 3: House of the Rising Sun
 
 **Pop songs** (chords only, beginner versions with capo):
