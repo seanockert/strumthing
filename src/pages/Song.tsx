@@ -64,15 +64,26 @@ const Stroke = ({ t }: { t: string }) => (
   </svg>
 );
 
-// "D - D U" -> one icon per eighth-note slot. practice.js lights up the slot that plays.
+// "D - D U" -> one icon per eighth-note slot. Tap the pattern to hear it (practice.js, data-hear).
+// practice.js lights up the slot that plays. Play icon turns to Stop while it plays.
 const Strum = ({ pattern }: { pattern: string }) => (
-  <p class="strum" aria-label={`Strum: ${pattern.replace(/-/g, 'rest')}`}>
+  <button
+    type="button"
+    class="strum"
+    data-hear=""
+    aria-pressed="false"
+    aria-label={`Hear the strum: ${pattern.replace(/-/g, 'rest')}`}
+  >
+    <svg class="strum-play" viewBox="0 0 24 24" aria-hidden="true">
+      <path class="icon-play" d="M7 4l13 8-13 8z" />
+      <rect class="icon-stop" x="5" y="5" width="14" height="14" rx="2" />
+    </svg>
     {pattern.split(/\s+/).map((t, i) => (
       <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-stroke={t} data-slot={i}>
         <Stroke t={t} />
       </span>
     ))}
-  </p>
+  </button>
 );
 
 // Slow is 70% of the song tempo
@@ -97,11 +108,6 @@ export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) 
       <p class="bpm-value">
         <span data-bpm-value="">{slowBpm(bpm)}</span> BPM
       </p>
-      {strum && (
-        <button type="button" class="button-quiet hear-button" data-hear="" aria-pressed="false">
-          Hear the strum
-        </button>
-      )}
       {strum && <Strum pattern={strum} />}
     </div>
   </>

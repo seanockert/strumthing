@@ -18,7 +18,7 @@ describe('GET /songs/:slug', () => {
     expect(html).not.toContain('class="nav ');
     expect(html).toContain('<main class="main-bare">');
     // Strum pattern shows once, in the panel
-    expect(count(html, /<p class="strum"/g)).toBe(1);
+    expect(count(html, /class="strum"/g)).toBe(1);
     expect(html).not.toContain('badge-capo');
     // Chord above its syllable
     expect(html).toContain(
@@ -82,7 +82,9 @@ describe('practice controls', () => {
     expect(html).toContain('data-play="" aria-pressed="false" hidden="">Play</button>');
     expect(html).toContain('data-speed="slow" aria-pressed="true">Slow</button>');
     expect(html).toContain('data-speed="normal" aria-pressed="false">Normal</button>');
-    expect(html).toContain('data-hear="" aria-pressed="false">Hear the strum</button>');
+    // The strum pattern is the Hear button
+    expect(html).toContain('<button type="button" class="strum" data-hear="" aria-pressed="false" aria-label="Hear the strum: D rest D U D U">');
+    expect(html).not.toContain('>Hear the strum</button>');
     // Slow is the default: 70% of 80
     expect(html).toContain('<span data-bpm-value="">56</span> BPM');
     expect(html).not.toContain('data-bpm-step');
