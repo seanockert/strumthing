@@ -1,4 +1,5 @@
 import { Layout } from '../components/Layout';
+import { StarButton } from '../components/StarButton';
 import type { Song } from '../parse';
 import { learnerSongs, popSongs } from '../songs';
 
@@ -10,31 +11,35 @@ const LevelDots = ({ level }: { level: number }) => (
   </span>
 );
 
-// Whole card is one link. app.js reads data-chords and data-level.
-const SongCard = ({ song }: { song: Song }) => (
-  <a class="card song-card" href={`/songs/${song.slug}`} data-chords={song.chords.join(' ')} data-level={song.level}>
-    <h3 class="song-title">{song.title}</h3>
-    {song.artist && <p class="song-artist">{song.artist}</p>}
-    <div class="inline-half inline-wrap">
-      <LevelDots level={song.level} />
-      {song.capo > 0 && <span class="badge">Capo {song.capo}</span>}
-    </div>
-    <div class="inline-half inline-wrap">
-      {song.chords.map((c) => (
-        <span class="chip" data-chord={c}>
-          {c}
-        </span>
-      ))}
-    </div>
-  </a>
+// Whole card is one link. The star sits next to it (a button cannot be inside a link).
+// app.js reads data-chords and data-level, and moves starred items to the Learning grid (data-home = home grid).
+const SongCard = ({ song, home }: { song: Song; home: string }) => (
+  <div class="song-item" data-home={home}>
+    <a class="card song-card" href={`/songs/${song.slug}`} data-chords={song.chords.join(' ')} data-level={song.level}>
+      <h3 class="song-title">{song.title}</h3>
+      {song.artist && <p class="song-artist">{song.artist}</p>}
+      <div class="inline-half inline-wrap">
+        <LevelDots level={song.level} />
+        {song.capo > 0 && <span class="badge">Capo {song.capo}</span>}
+      </div>
+      <div class="inline-half inline-wrap">
+        {song.chords.map((c) => (
+          <span class="chip" data-chord={c}>
+            {c}
+          </span>
+        ))}
+      </div>
+    </a>
+    <StarButton slug={song.slug} title={song.title} />
+  </div>
 );
 
-const Group = ({ title, list }: { title: string; list: Song[] }) => (
+const Group = ({ title, id, list }: { title: string; id: string; list: Song[] }) => (
   <section class="stack song-group">
     <h2>{title}</h2>
-    <div class="grid-inline song-grid">
+    <div class="grid-inline song-grid" id={id}>
       {list.map((song) => (
-        <SongCard song={song} />
+        <SongCard song={song} home={id} />
       ))}
     </div>
   </section>
@@ -55,7 +60,12 @@ export const SongsPage = () => (
         Learn some chords first
       </a>
     </div>
-    <Group title="Learner songs" list={learnerSongs} />
-    <Group title="Pop songs" list={popSongs} />
+    {/* Starred songs. app.js fills it and shows it. */}
+    <section class="stack song-group learning-group" hidden>
+      <h2>Learning</h2>
+      <div class="grid-inline song-grid" id="grid-learning"></div>
+    </section>
+    <Group title="Learner songs" id="grid-learner" list={learnerSongs} />
+    <Group title="Pop songs" id="grid-pop" list={popSongs} />
   </Layout>
 );

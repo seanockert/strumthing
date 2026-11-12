@@ -874,7 +874,8 @@ button.chord-name.is-picked {
 }
 
 .can-play[hidden],
-.song-card[hidden],
+.song-item[hidden],
+.star-toggle[hidden],
 .song-group[hidden],
 .song-empty[hidden] {
   display: none;
@@ -916,4 +917,45 @@ button.chord-name.is-picked {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Star: bookmark a song for the Learning list. Picked = filled star + tint. */
+.song-item {
+  position: relative;
+  display: grid;
+}
+
+.song-item .star-toggle {
+  position: absolute;
+  top: var(--size-half);
+  right: var(--size-half);
+}
+
+.song-item .song-title {
+  padding-inline-end: 3rem;
+}
+
+.star-toggle {
+  min-width: var(--tap);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.star-toggle svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.star-toggle[aria-pressed='true'] {
+  color: var(--primary);
+}
+
+.star-toggle[aria-pressed='true'] svg {
+  fill: currentColor;
 }

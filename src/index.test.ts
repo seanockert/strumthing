@@ -49,6 +49,18 @@ describe('GET /', () => {
     expect(html).toContain('href="/chords"');
   });
 
+  it('has a star next to each card and a hidden Learning group at the top', async () => {
+    const html = await (await app.request('/')).text();
+    for (const song of songs) {
+      expect(html).toContain(`data-star="${song.slug}" aria-pressed="false" aria-label="Star ${esc(song.title)}" hidden=""`);
+    }
+    // Star is outside the card link
+    expect(html).not.toMatch(/<a [^>]*song-card[^>]*>(?:(?!<\/a>)[\s\S])*data-star/);
+    expect(html).toContain('<section class="stack song-group learning-group" hidden="">');
+    expect(html.indexOf('id="grid-learning"')).toBeLessThan(html.indexOf('id="grid-learner"'));
+    expect(count(html, /class="song-item" data-home="grid-(learner|pop)"/g)).toBe(songs.length);
+  });
+
   it('puts chords, level and capo on each card', async () => {
     const html = await (await app.request('/')).text();
     for (const song of songs) {

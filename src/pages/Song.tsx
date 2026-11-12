@@ -1,6 +1,7 @@
 import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Layout } from '../components/Layout';
+import { StarButton } from '../components/StarButton';
 import type { Line, Segment, Song } from '../parse';
 
 // Lyric and bar chords. Tap: strum (audio.js) and select in the panel (practice.js).
@@ -150,6 +151,7 @@ export const SongPage = ({ song }: { song: Song }) => {
               ← Songs
             </a>
             <h1>{song.title}</h1>
+            <StarButton slug={song.slug} title={song.title} />
             {song.artist && <p class="song-by">{song.artist}</p>}
             {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
             {song.listen && (
