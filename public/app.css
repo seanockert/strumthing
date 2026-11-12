@@ -225,6 +225,67 @@ button:active {
   background: rgb(0 0 0 / 0.4);
 }
 
+/* Chord diagram */
+/* viewBox is 270 wide. lg at 400px makes each string tap area ~59px. */
+.chord {
+  display: block;
+  height: auto;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 800;
+}
+
+.chord-sm {
+  width: 9rem;
+}
+
+.chord-lg {
+  width: min(400px, 100%);
+}
+
+.chord-name {
+  fill: currentColor;
+  font-size: 40px;
+}
+
+.chord-fret,
+.chord-string line {
+  stroke-width: 3;
+}
+
+.chord-nut {
+  stroke-width: 10;
+}
+
+.chord-basefret {
+  fill: currentColor;
+  font-size: 26px;
+}
+
+.chord-x {
+  fill: currentColor;
+  font-size: 28px;
+}
+
+.chord-o {
+  stroke-width: 4;
+}
+
+.chord-dot circle,
+.chord-barre rect {
+  fill: var(--accent);
+}
+
+.chord-dot text,
+.chord-barre text {
+  fill: var(--accent-text);
+  font-size: 22px;
+}
+
+.string-hit {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { chords } from './chords';
+import { ChordDiagram } from './components/ChordDiagram';
 import { Layout } from './components/Layout';
 
 const app = new Hono();
@@ -12,6 +14,28 @@ app.get('/', (c) =>
     </Layout>,
   ),
 );
+
+// dev only, remove in CHD-4
+app.get('/dev/diagrams', (c) => {
+  const list = ['G', 'C', 'Fbarre', 'Bm', 'D6add9/F#', 'Em'].filter((k) => chords[k]).map((k) => chords[k]);
+  // Bm shape moved up to fret 4, to show the fret number.
+  list.push({ name: 'C#m', frets: [-1, 1, 3, 3, 2, 1], fingers: [0, 1, 3, 4, 2, 1], barre: { fret: 1, from: 1, to: 5 }, baseFret: 4 });
+  return c.html(
+    <Layout title="Diagrams">
+      <h1>Diagrams</h1>
+      <div class="inline inline-wrap">
+        {list.map((ch) => (
+          <ChordDiagram chord={ch} size="sm" />
+        ))}
+      </div>
+      <div class="inline inline-wrap">
+        {list.map((ch) => (
+          <ChordDiagram chord={ch} size="lg" capo={ch.name === 'G' ? 2 : 0} />
+        ))}
+      </div>
+    </Layout>,
+  );
+});
 
 app.notFound((c) =>
   c.html(
