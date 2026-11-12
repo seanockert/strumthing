@@ -286,6 +286,204 @@ button:active {
   cursor: pointer;
 }
 
+/* Song view */
+.back-link {
+  font-size: 1.5rem;
+}
+
+.song-info {
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.badge-capo {
+  min-height: var(--tap);
+  padding-inline: 1.25rem;
+  font-size: 1.5rem;
+}
+
+/* Strum pattern: big, bold, spaced */
+.strum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.6em;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.strum-rest {
+  color: var(--muted);
+}
+
+.song-body {
+  row-gap: var(--size-4x);
+}
+
+.section-label {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Lyric line. Each chord sits in an inline-block on top of its first word. */
+.lyric-line {
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 1.875rem);
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.seg {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+/* Higher specificity than the svg .chord-name rule */
+button.chord-name {
+  display: flex;
+  justify-content: flex-start;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.4em 0 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--accent);
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 1.875rem);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Bar lines: grid of big chord boxes. Font scales with the grid so "A7sus4" fits. */
+.bars {
+  --cols: 4;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--size-base);
+}
+
+.bar,
+.bar-chord {
+  min-width: 0;
+  min-height: 5rem;
+  padding: 0 var(--size-quarter);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+  font-size: clamp(1.25rem, 26cqi / var(--cols), 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Two chords in one bar: stack them */
+.bar-split {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--size-quarter);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bar-split .bar-chord {
+  min-height: var(--tap);
+}
+
+@media (max-width: 30rem) {
+  .bars {
+    --cols: 2;
+  }
+}
+
+/* Chord popover */
+.chord-card {
+  width: min(28rem, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+
+/* Set display only when open, else author CSS shows closed popovers */
+.chord-card:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-base);
+}
+
+/* Fit diagram + 2 buttons in short screens. 0.78 = svg width / height. */
+.chord-card > .chord-lg {
+  width: min(400px, 100%, (100dvh - 14rem) * 0.78);
+  margin-inline: auto;
+}
+
+.chord-card > .button {
+  align-self: stretch;
+}
+
+/* Sticky chord strip */
+.song {
+  padding-bottom: var(--size-2x);
+}
+
+.chord-strip {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--size-base);
+  padding: var(--size-half) var(--size-base) max(var(--size-half), env(safe-area-inset-bottom));
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--bg);
+  box-shadow: 0 -2px 0 var(--line);
+}
+
+.strip-chords {
+  display: flex;
+  flex: 1;
+  gap: var(--size-half);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.strip-chord {
+  flex: none;
+  padding: var(--size-quarter);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+  scroll-snap-align: start;
+}
+
+.strip-chord .chord-sm {
+  width: clamp(5rem, 4rem + 3vw, 6.5rem);
+}
+
+/* Short screens: smaller strip. Media rem = 16px. */
+@media (max-height: 45rem) {
+  .strip-chord .chord-sm {
+    width: 4rem;
+  }
+}
+
+.strip-controls:empty {
+  display: none;
+}
+
+.strip-controls {
+  display: flex;
+  flex: none;
+  gap: var(--size-half);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

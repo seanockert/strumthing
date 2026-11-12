@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { chords } from './chords';
 import { ChordDiagram } from './components/ChordDiagram';
 import { Layout } from './components/Layout';
+import { SongPage } from './pages/Song';
+import { getSong } from './songs';
 
 const app = new Hono();
 
@@ -14,6 +16,11 @@ app.get('/', (c) =>
     </Layout>,
   ),
 );
+
+app.get('/songs/:slug', (c) => {
+  const song = getSong(c.req.param('slug'));
+  return song ? c.html(<SongPage song={song} />) : c.notFound();
+});
 
 // dev only, remove in CHD-4
 app.get('/dev/diagrams', (c) => {
