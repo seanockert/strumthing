@@ -508,6 +508,109 @@ button.chord-name {
   }
 }
 
+/* Practice */
+.strip-controls[hidden] {
+  display: none;
+}
+
+.strip-controls {
+  align-items: center;
+  gap: var(--size-base);
+}
+
+.strip-controls button {
+  padding-inline: var(--size-base);
+}
+
+.play-button {
+  min-width: 6rem;
+  min-height: 72px;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.play-button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Flash on each beat. Beat 1 is stronger. */
+.play-button.is-beat {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 4px var(--accent);
+}
+
+.play-button.is-beat.is-accent {
+  box-shadow: 0 0 0 8px var(--accent);
+}
+
+.bpm-control,
+.scroll-control {
+  display: flex;
+  align-items: center;
+  gap: var(--size-half);
+}
+
+.bpm-control button {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.bpm-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 3.5ch;
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bpm-value small,
+.scroll-label {
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.scroll-control [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+/* Narrow screens (iPad portrait, phones): controls go above the chords */
+@media (max-width: 62rem) {
+  .chord-strip {
+    flex-wrap: wrap;
+  }
+
+  .strip-controls {
+    order: -1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--size-half);
+    width: 100%;
+  }
+
+  .strip-controls button {
+    padding-inline: var(--size-half);
+  }
+}
+
+/* Phones: Play and BPM on one row */
+@media (max-width: 30rem) {
+  .play-button {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

@@ -65,6 +65,42 @@ const Strum = ({ pattern }: { pattern: string }) => (
   </p>
 );
 
+// Scroll speeds in px per second
+const SPEEDS = [
+  ['Slow', 15],
+  ['Med', 30],
+  ['Fast', 55],
+] as const;
+
+// Practice controls. Hidden until practice.js runs.
+export const Practice = ({ bpm = 80 }: { bpm?: number }) => (
+  <div class="strip-controls" id="practice-controls" data-bpm={bpm} hidden>
+    <button type="button" class="play-button" data-play="" aria-pressed="false">
+      Play
+    </button>
+    <div class="bpm-control" role="group" aria-label="Speed in beats per minute">
+      <button type="button" class="button-quiet" data-bpm-step="-5" aria-label="Slower">
+        −
+      </button>
+      <p class="bpm-value">
+        <span data-bpm-value="">{bpm}</span>
+        <small>BPM</small>
+      </p>
+      <button type="button" class="button-quiet" data-bpm-step="5" aria-label="Faster">
+        +
+      </button>
+    </div>
+    <div class="scroll-control" role="group" aria-label="Scroll speed">
+      <span class="scroll-label">Scroll</span>
+      {SPEEDS.map(([name, px]) => (
+        <button type="button" class="button-quiet" data-speed={px} aria-pressed={name === 'Med' ? 'true' : 'false'}>
+          {name}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
 export const SongPage = ({ song }: { song: Song }) => {
   const list = song.chords.filter((k) => chords[k]);
   return (
@@ -131,9 +167,10 @@ export const SongPage = ({ song }: { song: Song }) => {
               </button>
             ))}
           </div>
-          <div class="strip-controls" id="practice-controls"></div>
+          <Practice bpm={song.bpm} />
         </div>
       </article>
+      <script src="/practice.js" defer></script>
     </Layout>
   );
 };
