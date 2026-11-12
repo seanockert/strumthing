@@ -29,6 +29,15 @@ describe('ChordDiagram', () => {
     for (let s = 0; s < 6; s++) expect(svg).toContain(`class="string-hit" data-string="${s}"`);
   });
 
+  it('adds a Strum button in a chord card only when asked', () => {
+    const html = render(<ChordDiagram chord={chords.G} size="lg" strumButton />);
+    expect(html).toMatch(/^<div class="chord-card stack-half" data-chord-card/);
+    expect(html).toContain('data-strum="G"');
+    expect(html).toContain('data-chord="G"');
+    expect(render(<ChordDiagram chord={chords.G} size="lg" />)).not.toContain('data-strum');
+    expect(render(<ChordDiagram chord={chords.G} strumButton />)).not.toContain('data-strum');
+  });
+
   it('draws a barre with no own dots under it', () => {
     const svg = render(<ChordDiagram chord={chords.Fbarre} />);
     expect(svg).toContain('data-frets="1,3,3,2,1,1"');

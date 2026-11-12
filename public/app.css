@@ -484,6 +484,30 @@ button.chord-name {
   gap: var(--size-half);
 }
 
+/* Audio feedback (audio.js): flash a string on pluck, all strings on strum */
+.chord-string line {
+  transition: stroke 0.25s, stroke-width 0.25s;
+}
+
+.chord-string.is-playing line,
+.chord.is-strumming .chord-string line {
+  stroke: var(--accent);
+  stroke-width: 7;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chord.is-strumming {
+    animation: strum-pulse 0.3s ease-out;
+  }
+}
+
+@keyframes strum-pulse {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

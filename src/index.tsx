@@ -37,7 +37,7 @@ app.get('/dev/diagrams', (c) => {
       </div>
       <div class="inline inline-wrap">
         {list.map((ch) => (
-          <ChordDiagram chord={ch} size="lg" capo={ch.name === 'G' ? 2 : 0} />
+          <ChordDiagram chord={ch} size="lg" capo={ch.name === 'G' ? 2 : 0} strumButton />
         ))}
       </div>
     </Layout>,

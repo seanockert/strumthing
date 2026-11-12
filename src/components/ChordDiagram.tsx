@@ -1,6 +1,7 @@
 import type { Chord } from '../chords';
 
-type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number };
+// strumButton: lg only. Adds a Strum button and wraps both in [data-chord-card] (audio.js hook).
+type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number; strumButton?: boolean };
 
 // Geometry in viewBox units. CSS sets the real width.
 const GAP = 40; // space between strings
@@ -20,7 +21,19 @@ const fy = (f: number) => NUT + (f - 0.5) * FRET;
 export const absFrets = (c: Chord) =>
   c.frets.map((f) => (f < 0 ? 'x' : f === 0 ? '0' : String(c.baseFret - 1 + f))).join(',');
 
-export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
+export const ChordDiagram = ({ strumButton, ...props }: Props) =>
+  strumButton && props.size === 'lg' ? (
+    <div class="chord-card stack-half" data-chord-card>
+      <Diagram {...props} />
+      <button type="button" class="button button-big" data-strum={props.chord.name}>
+        Strum
+      </button>
+    </div>
+  ) : (
+    <Diagram {...props} />
+  );
+
+const Diagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
   const { name, frets, fingers, barre, baseFret } = chord;
   // Strings that the barre covers at its fret get no own dot.
   const inBarre = (s: number) =>
