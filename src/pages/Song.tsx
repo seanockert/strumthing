@@ -53,12 +53,23 @@ const SongLine = ({ line }: { line: Line }) =>
     </p>
   );
 
-// "D - D U" -> big spaced tokens. "-" is a rest. One span per eighth-note slot (practice.js lights it up).
-const Strum = ({ pattern }: { pattern: string }) => (
-  <p class="strum" aria-label={`Strum: ${pattern}`}>
+// Chunky strum arrows. D = down, U = up (same arrow turned), - = rest (dot).
+const Stroke = ({ t }: { t: string }) => (
+  <svg class="stroke" viewBox="0 0 24 32" aria-hidden="true">
+    {t === '-' ? (
+      <circle cx="12" cy="16" r="3.5" />
+    ) : (
+      <path d="M8 3h8v13h6L12 29 2 16h6z" transform={t === 'U' ? 'rotate(180 12 16)' : undefined} />
+    )}
+  </svg>
+);
+
+// "D - D U" -> one icon per eighth-note slot. Panel copy has data-slot (practice.js lights it up).
+const Strum = ({ pattern, slots = true }: { pattern: string; slots?: boolean }) => (
+  <p class={slots ? 'strum' : 'strum strum-text'} aria-label={`Strum: ${pattern.replace(/-/g, 'rest')}`}>
     {pattern.split(/\s+/).map((t, i) => (
-      <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-slot={i}>
-        {t === '-' ? '–' : t}
+      <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-stroke={t} data-slot={slots ? i : undefined}>
+        <Stroke t={t} />
       </span>
     ))}
   </p>
@@ -105,7 +116,7 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
         <div class="panel-card" data-chord-card={k} hidden={i > 0}>
           <ChordDiagram chord={chords[k]} size="lg" capo={song.capo} />
           {/* Empty data-strum: strum the svg in this card */}
-          <button type="button" class="button button-big" data-strum="">
+          <button type="button" class="button button-primary button-big" data-strum="">
             Strum
           </button>
         </div>
@@ -138,7 +149,7 @@ export const SongPage = ({ song }: { song: Song }) => {
             <h1>{song.title}</h1>
             {song.artist && <p class="song-by">{song.artist}</p>}
             {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
-            {song.strum && <p class="strum-text">{song.strum.replace(/-/g, '–')}</p>}
+            {song.strum && <Strum pattern={song.strum} slots={false} />}
             {song.listen && (
               <a href={song.listen} class="button button-quiet" target="_blank" rel="noopener">
                 Listen

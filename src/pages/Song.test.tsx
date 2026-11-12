@@ -17,8 +17,8 @@ describe('GET /songs/:slug', () => {
     // Song page has no global nav: the back link replaces it
     expect(html).not.toContain('class="nav ');
     expect(html).toContain('<main class="main-bare">');
-    // Header: plain strum text. Slot spans are in the panel.
-    expect(html).toContain('<p class="strum-text">D – D U D U</p>');
+    // Header: strum icons with no slots. Slot spans are in the panel.
+    expect(html).toContain('<p class="strum strum-text" aria-label="Strum: D rest D U D U">');
     expect(html).not.toContain('badge-capo');
     // Chord above its syllable
     expect(html).toContain(
@@ -37,7 +37,7 @@ describe('GET /songs/:slug', () => {
     expect(html).toContain('<div class="panel-card" data-chord-card="G"><svg');
     expect(html).toContain('<div class="panel-card" data-chord-card="C" hidden="">');
     expect(html).toContain('<div class="panel-card" data-chord-card="D" hidden="">');
-    expect(count(html, /class="button button-big" data-strum="">Strum<\/button>/g)).toBe(3);
+    expect(count(html, /class="button button-primary button-big" data-strum="">Strum<\/button>/g)).toBe(3);
     // Chord names: select + strum
     expect(html).toContain('<button type="button" class="panel-name" data-strum="G" aria-pressed="true">G</button>');
     expect(html).toContain('<button type="button" class="panel-name" data-strum="C" aria-pressed="false">C</button>');
@@ -94,9 +94,10 @@ describe('practice controls', () => {
     const { html } = await get('/songs/amazing-grace');
     // D - D U D U
     expect(count(html, /data-slot="\d+"/g)).toBe(6);
-    expect(html).toContain('<span class="strum-beat" data-slot="0">D</span>');
-    expect(html).toContain('<span class="strum-rest" data-slot="1">–</span>');
-    expect(html).toContain('<span class="strum-beat" data-slot="5">U</span>');
+    expect(html).toContain('<span class="strum-beat" data-stroke="D" data-slot="0"><svg class="stroke"');
+    expect(html).toContain('<span class="strum-rest" data-stroke="-" data-slot="1"><svg class="stroke"');
+    expect(html).toContain('<span class="strum-beat" data-stroke="U" data-slot="5"><svg class="stroke"');
+    expect(html).toContain('transform="rotate(180 12 16)"');
   });
 
   it('uses a different song bpm', async () => {

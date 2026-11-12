@@ -2,7 +2,7 @@
 // strum preview (Hear the strum), wake lock.
 // HTML: .chord-panel with [data-chord-card="G"] cards (one shown), [data-hide], [data-play],
 // #practice-controls[data-bpm] with [data-speed="slow|normal"], [data-bpm-value], [data-hear].
-// Strum display: .strum [data-slot] spans with text D, U or – (rest). One span = one eighth note.
+// Strum display: .strum [data-slot] spans with data-stroke D, U or - (rest). One span = one eighth note.
 (() => {
   const panel = document.querySelector('.chord-panel');
   const box = document.getElementById('practice-controls');
@@ -76,7 +76,7 @@
     const svg = $('[data-chord-card]:not([hidden]) svg[data-frets]');
     const { strum, parseFrets } = window.chordAudio;
     const frets = parseFrets(svg?.dataset.frets);
-    const s = el.textContent;
+    const s = el.dataset.stroke;
     if (svg && s === 'D') strum(frets, svg.dataset.capo, { when: t });
     if (svg && s === 'U') strum(frets.map((f, n) => (n < 2 ? null : f)), svg.dataset.capo, { up: true, gain: 0.6, when: t });
     at(t, () => mode === 'strum' && slots.forEach((x) => x.classList.toggle('is-now', x === el)));

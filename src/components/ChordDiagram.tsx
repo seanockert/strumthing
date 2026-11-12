@@ -25,7 +25,7 @@ export const ChordDiagram = ({ strumButton, ...props }: Props) =>
   strumButton && props.size === 'lg' ? (
     <div class="chord-card stack-half" data-chord-card>
       <Diagram {...props} />
-      <button type="button" class="button button-big" data-strum={props.chord.name}>
+      <button type="button" class="button button-primary button-big" data-strum={props.chord.name}>
         Strum
       </button>
     </div>
