@@ -3,13 +3,22 @@ import { Layout } from './components/Layout';
 import { ChordsPage } from './pages/ChordsPage';
 import { SongsPage } from './pages/SongsPage';
 import { SongPage } from './pages/Song';
-import { getSong } from './songs';
+import { getSong, songs } from './songs';
+import { swScript } from './sw';
 
 const app = new Hono();
 
 app.get('/', (c) => c.html(<SongsPage />));
 
 app.get('/chords', (c) => c.html(<ChordsPage />));
+
+// Service worker: pre-caches every page, so the app works offline.
+app.get('/sw.js', (c) =>
+  c.body(swScript(['/', '/chords', ...songs.map((s) => `/songs/${s.slug}`)]), 200, {
+    'Content-Type': 'text/javascript; charset=utf-8',
+    'Cache-Control': 'no-cache',
+  }),
+);
 
 app.get('/songs/:slug', (c) => {
   const song = getSong(c.req.param('slug'));

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Chord Book icon: a small chord diagram (G) on the app's dark background. Full bleed: iOS and Android mask the corners. -->
+  <rect width="512" height="512" fill="#1c1712"/>
+  <g stroke="#fbf5ec" stroke-width="10" stroke-linecap="round">
+    <line x1="136" y1="136" x2="376" y2="136" stroke-width="22"/>
+    <line x1="136" y1="200" x2="376" y2="200"/>
+    <line x1="136" y1="264" x2="376" y2="264"/>
+    <line x1="136" y1="328" x2="376" y2="328"/>
+    <line x1="136" y1="392" x2="376" y2="392"/>
+    <line x1="136" y1="136" x2="136" y2="392"/>
+    <line x1="184" y1="136" x2="184" y2="392"/>
+    <line x1="232" y1="136" x2="232" y2="392"/>
+    <line x1="280" y1="136" x2="280" y2="392"/>
+    <line x1="328" y1="136" x2="328" y2="392"/>
+    <line x1="376" y1="136" x2="376" y2="392"/>
+  </g>
+  <g fill="#5fd3c4">
+    <circle cx="184" cy="168" r="26"/>
+    <circle cx="136" cy="232" r="26"/>
+    <circle cx="376" cy="232" r="26"/>
+  </g>
+</svg>
