@@ -286,6 +286,70 @@ button:active {
   cursor: pointer;
 }
 
+/* Chord library */
+.chord-grid {
+  gap: var(--size-2x);
+}
+
+/* 3 per row on iPad portrait (744-1024px). 4 is too tight there. */
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .chord-grid {
+    --rows: 3;
+  }
+}
+
+/* .card sets display: block, so set flex again for the stack */
+.known-card {
+  display: flex;
+  align-items: center;
+  padding: var(--size-base);
+  transition: box-shadow 0.15s;
+}
+
+.known-card:has([aria-pressed='true']) {
+  box-shadow: var(--shadow), inset 0 0 0 4px var(--known);
+}
+
+.known-note {
+  margin-top: calc(var(--size-base) * -1);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.known-card > .known-toggle {
+  align-self: stretch;
+  margin-top: auto;
+  padding-inline: var(--size-base);
+  background: var(--unknown-bg);
+  color: var(--text);
+  text-align: center;
+}
+
+.known-toggle[aria-pressed='true'] {
+  background: var(--known-bg);
+  color: var(--known);
+  box-shadow: inset 0 0 0 3px var(--known);
+}
+
+.known-toggle[aria-pressed='true']::before {
+  content: '✓';
+}
+
+@media (max-width: 40rem) {
+  .chord-grid {
+    gap: var(--size-base);
+  }
+
+  .known-card {
+    padding: var(--size-base);
+  }
+
+  .known-card > .known-toggle {
+    padding-inline: var(--size-half);
+    font-size: 1.1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
