@@ -40,7 +40,6 @@ describe('parse', () => {
       bpm: 80,
       strum: 'D - D U - U D U',
       capo: 0,
-      hasLyrics: true,
       chords: ['G', 'G7', 'C', 'D'],
       sections: [
         {
@@ -79,7 +78,6 @@ describe('parse', () => {
       strum: 'D - D U - U D U',
       capo: 1,
       listen: 'https://www.youtube.com/watch?v=abc',
-      hasLyrics: false,
       chords: ['G', 'Em', 'C', 'D', 'Am'],
       sections: [
         { label: 'Verse', lines: [{ bars: ['G', 'Em', 'C', 'D'] }] },
@@ -178,12 +176,6 @@ describe('parse', () => {
   it('leaves out optional fields when not set', () => {
     const song = parse('s', '{title: T}');
     for (const key of ['artist', 'bpm', 'strum', 'listen']) expect(song).not.toHaveProperty(key);
-  });
-
-  it('sets hasLyrics from segment text', () => {
-    expect(parse('s', '{title: T}\n| G | C |').hasLyrics).toBe(false);
-    expect(parse('s', '{title: T}\n[G] [C]').hasLyrics).toBe(false);
-    expect(parse('s', '{title: T}\n| G |\n[G]la').hasLyrics).toBe(true);
   });
 
   it('ignores unknown tags and # comments', () => {

@@ -1,6 +1,6 @@
 import type { Chord } from '../chords';
 
-// Tap the diagram to strum it (audio.js). lg: tap a string to pluck it.
+// Tap to strum (audio.js). lg: tap a string to pluck it.
 type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number };
 
 // Geometry in viewBox units. CSS sets the real width.
@@ -60,7 +60,7 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </text>
       )}
 
-      {/* One group per string: line, marker, dot. data-string is the hook for flash feedback. */}
+      {/* data-string: audio.js flashes the string on pluck */}
       {frets.map((f, s) => (
         <g class="chord-string" data-string={String(s)}>
           <line x1={sx(s)} x2={sx(s)} y1={NUT} y2={NUT + FRET * FRETS} stroke="currentColor" />
@@ -97,7 +97,7 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </g>
       )}
 
-      {/* Tall tap areas, one per string, below the name (tap the name to strum). Last so they are on top. */}
+      {/* String tap areas below the name. Last, so they are on top. */}
       {size === 'lg' &&
         frets.map((_, s) => (
           <rect class="string-hit" data-string={String(s)} x={sx(s) - GAP / 2} y={HIT_TOP} width={GAP} height={H - HIT_TOP} fill="transparent" />

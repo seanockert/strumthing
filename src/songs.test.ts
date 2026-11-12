@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { chords } from './chords';
+import type { Song } from './parse';
 import { getSong, learnerSongs, popSongs, songs } from './songs';
+
+const hasLyrics = (song: Song) =>
+  song.sections.some((s) => s.lines.some((l) => 'segments' in l && l.segments.some((seg) => seg.text.trim())));
 
 describe('songs', () => {
   it('loads all 11 learner songs', () => {
@@ -54,7 +58,7 @@ describe('songs', () => {
   });
 
   it('learner songs have lyrics', () => {
-    for (const song of learnerSongs) expect(song.hasLyrics, song.slug).toBe(true);
+    for (const song of learnerSongs) expect(hasLyrics(song), song.slug).toBe(true);
   });
 });
 
@@ -71,7 +75,7 @@ describe('pop songs', () => {
     describe(song.slug, () => {
       // Lyrics are copyrighted. Bar lines only.
       it('has no lyrics', () => {
-        expect(song.hasLyrics).toBe(false);
+        expect(hasLyrics(song)).toBe(false);
         for (const s of song.sections) {
           for (const line of s.lines) expect('bars' in line, s.label).toBe(true);
         }

@@ -1,17 +1,11 @@
 // Chord audio: Karplus-Strong plucked strings. No sample files.
-//
-// HTML contract (one pointerdown listener on document):
-// - svg[data-frets] = chord. data-frets="x,3,2,0,1,0": absolute frets, low E to high E, x = muted.
-//   data-capo="2" is optional. data-chord="G" is the chord key.
-// - .string-hit[data-string="n"] inside that svg: pluck string n. Flash .chord-string[data-string="n"] (.is-playing).
-// - [data-strum="G"] (button): strum svg[data-chord="G"]. Search order: closest [data-chord-card] or [popover],
-//   then the popover in its popovertarget, then the document. Empty value = first svg[data-frets] in that scope.
-//   Song page: lyric, bar and panel chord buttons find their svg in the .chord-panel cards.
-// - Any other tap on an svg[data-frets] (name, frets, margins): strum it.
-// - A strummed svg gets .is-strumming for a short time.
-// API: window.chordAudio = { pluck(midi, when?, gain?), strum(frets, capo?, opts?), context, noteFor, parseFrets }.
-// strum opts: { up?: high to low, gain?: 0-1 (default 1), when?: AudioContext time to start (default now) }.
-// context is a getter: it makes and resumes the shared AudioContext (call it in a user gesture).
+// Taps:
+// - .string-hit[data-string=n] in svg[data-frets]: pluck string n.
+// - [data-strum=G]: strum the first svg[data-chord=G] on the page.
+// - Any other part of svg[data-frets]: strum it.
+// svg attrs: data-frets="x,3,2,0,1,0" (low E to high E, x = muted), data-capo (optional), data-chord.
+// API: window.chordAudio = { strum(frets, capo?, { up, gain, when }), context, noteFor, parseFrets }.
+// context is a getter: it makes and resumes the AudioContext. Call it in a user gesture.
 
 (() => {
   const OPEN = [40, 45, 50, 55, 59, 64]; // E A D G B E
@@ -65,7 +59,7 @@
     // y[n] = decay * avg of the two samples one period back (fraction by linear blend).
     const back = (i) => (1 - f) * y[i - N] + f * y[i - N - 1];
     for (let i = N + 2; i < len; i++) y[i] = decay * 0.5 * (back(i) + back(i - 1));
-    // Fade the last 60ms to stop a click.
+    // Fade out the last 60ms: no click.
     const fade = Math.floor(sr * 0.06);
     for (let i = 0; i < fade; i++) y[len - 1 - i] *= i / fade;
     return buf;
@@ -122,12 +116,9 @@
 
     const btn = t.closest('[data-strum]');
     if (btn) {
-      const key = btn.dataset.strum;
-      const sel = key ? `svg[data-chord="${CSS.escape(key)}"]` : 'svg[data-frets]';
-      const pop = btn.getAttribute('popovertarget');
-      const scope = btn.closest('[data-chord-card], [popover]') || (pop && document.getElementById(pop));
-      const found = (scope && scope.querySelector(sel)) || document.querySelector(sel);
-      if (found) strumSvg(found);
+      // Song page: the first match is the large panel diagram.
+      const svg = document.querySelector(`svg[data-chord="${CSS.escape(btn.dataset.strum)}"]`);
+      if (svg) strumSvg(svg);
       return;
     }
 
@@ -142,7 +133,6 @@
   document.addEventListener('touchend', () => ctx && ctx.state === 'suspended' && ctx.resume());
 
   window.chordAudio = {
-    pluck,
     strum,
     noteFor,
     parseFrets,

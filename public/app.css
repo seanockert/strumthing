@@ -1,6 +1,11 @@
-/* Chord Book app styles. Layout classes are in styles.css. */
+/* Chord Book styles */
 
 :root {
+  --size-quarter: 0.1875rem;
+  --size-half: 0.375rem;
+  --size-base: 0.75rem;
+  --size-2x: 1.5rem;
+  --size-4x: 3rem;
   --bg: #fff8ee;
   --surface: #ffffff;
   --text: #1f1a14;
@@ -82,6 +87,36 @@ p {
   margin: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* Layout: stack = column, inline = row */
+.stack,
+.stack-2x,
+.inline-half {
+  display: flex;
+  gap: var(--size-base);
+}
+
+.stack,
+.stack-2x {
+  flex-direction: column;
+}
+
+.stack-2x {
+  gap: var(--size-2x);
+}
+
+.inline-half {
+  align-items: center;
+  gap: var(--size-half);
+}
+
+.inline-wrap {
+  flex-wrap: wrap;
+}
+
 .lead {
   font-size: 1.25rem;
   color: var(--muted);
@@ -149,9 +184,8 @@ button {
   transition: transform 0.08s;
 }
 
-/* Do not stretch buttons in stack layouts */
-[class^='stack'] > :is(.button, button),
-[class*=' stack'] > :is(.button, button) {
+/* Do not stretch buttons in stacks */
+:is(.stack, .stack-2x) > :is(.button, button) {
   align-self: flex-start;
 }
 
@@ -160,32 +194,14 @@ button:active {
   transform: scale(0.96);
 }
 
-.button-quiet {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--line);
-}
 
-/* Main action: one or two per screen */
-.button-primary,
-.play-button {
-  background: var(--primary);
-  color: var(--primary-text);
-  box-shadow: none;
-}
-
-/* Picked item: tint + ring, so it is clear but quieter than the main action */
+/* Picked item: tint + ring. Quieter than the main action (Play). */
 .panel-name[aria-pressed='true'],
 .speed-control [aria-pressed='true'],
 .strum[aria-pressed='true'] {
   background: var(--selected-bg);
   color: var(--text);
   box-shadow: inset 0 0 0 3px var(--primary);
-}
-
-.button-big {
-  min-height: 72px;
-  font-size: 1.5rem;
 }
 
 :focus-visible {
@@ -195,7 +211,6 @@ button:active {
 
 /* Cards */
 .card {
-  display: block;
   padding: var(--size-2x);
   border-radius: var(--radius);
   background: var(--surface);
@@ -227,8 +242,7 @@ button:active {
   font-weight: 800;
 }
 
-/* Chord diagram */
-/* viewBox is 270 wide. lg at 400px makes each string tap area ~59px. */
+/* Chord diagram. lg at 400px gives ~59px string tap areas. */
 .chord {
   display: block;
   height: auto;
@@ -318,6 +332,19 @@ button:active {
   font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
 }
 
+.icon-button {
+  padding: 0;
+}
+
+.icon-button svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .back-link {
   padding-inline: var(--size-base);
 }
@@ -360,6 +387,9 @@ button:active {
 
 .strum > span {
   display: inline-flex;
+  padding: 0.1em 0.15em;
+  border-radius: 0.25em;
+  transition: background-color 0.05s;
 }
 
 .stroke {
@@ -383,7 +413,7 @@ button:active {
   color: var(--muted);
 }
 
-/* Lyric line. Each chord sits in an inline-block on top of its first word. Size follows the song column. */
+/* Lyric line. Each chord sits on top of its first word. */
 .lyric-line {
   font-size: clamp(1.5rem, 1rem + 2.5cqi, 1.875rem);
   line-height: 1.35;
@@ -413,7 +443,8 @@ button.chord-name {
   white-space: nowrap;
 }
 
-/* Bar lines: grid of big chord boxes. Font scales with the grid so "A7sus4" fits. */
+/* Bar lines: grid of big chord boxes.
+   Font fits the longest name (--len) in one cell. ~0.62em per bold letter. */
 .bars {
   --cols: 4;
   container-type: inline-size;
@@ -431,10 +462,14 @@ button.chord-name {
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
-  font-size: clamp(1.25rem, 26cqi / var(--cols), 2.5rem);
+  font-size: max(
+    1rem,
+    min(2.5rem, 26cqi / var(--cols), (100cqi / var(--cols) - var(--size-base)) / (var(--len, 4) * 0.62 + 0.5))
+  );
   font-weight: 900;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  overflow: hidden;
 }
 
 /* Two chords in one bar: stack them */
@@ -488,10 +523,6 @@ button.is-tapped {
   box-shadow: 0 -2px 0 var(--line);
 }
 
-.chord-panel [hidden] {
-  display: none;
-}
-
 .panel-cards {
   grid-area: card;
   min-width: 0;
@@ -525,9 +556,6 @@ button.is-tapped {
 .panel-name {
   flex: none;
   padding: var(--size-quarter);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--line);
 }
 
 .panel-name .chord-sm {
@@ -540,12 +568,34 @@ button.is-tapped {
   padding-inline: var(--size-base);
 }
 
-.chord-panel .play-button {
+/* Main action */
+.play-button {
   grid-area: play;
+  min-width: 6rem;
+  min-height: 72px;
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: none;
+  font-size: 1.75rem;
+  font-weight: 900;
 }
 
-/* Tools children join the panel grid */
-.panel-tools:not([hidden]) {
+.play-button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Flash on each beat. Beat 1 is stronger. */
+.play-button.is-beat {
+  box-shadow: 0 0 0 4px var(--primary);
+}
+
+.play-button.is-beat.is-accent {
+  box-shadow: 0 0 0 8px var(--primary);
+}
+
+/* Tools join the panel grid */
+.panel-tools {
   display: contents;
 }
 
@@ -553,25 +603,32 @@ button.is-tapped {
   padding-inline: var(--size-base);
 }
 
+/* Slow / Normal: one segmented pair */
 .speed-control {
   grid-area: speed;
+  display: flex;
 }
 
 .speed-control button {
   flex: 1;
+  min-height: 72px;
+  font-size: 1.5rem;
+  font-weight: 900;
 }
 
-/* No room in the panel: Slow / Normal is enough */
-.bpm-value {
-  display: none;
+.speed-control button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.speed-control button:last-child {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .panel-tools .strum {
   grid-area: strum;
   flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: 0.2em;
-  font-size: 1.5rem;
 }
 
 /* Phones: diagram left, tools right, chord names below */
@@ -607,7 +664,7 @@ button.is-tapped {
     font-size: 1.05rem;
   }
 
-  .strum span {
+  .strum > span {
     padding-inline: 0.05em;
   }
 }
@@ -681,7 +738,6 @@ button.is-tapped {
   .chord-panel button {
     min-height: 60px;
   }
-
 }
 
 /* Audio feedback (audio.js): flash a string on pluck, all strings on strum */
@@ -708,84 +764,37 @@ button.is-tapped {
   }
 }
 
-.play-button {
-  min-width: 6rem;
-  min-height: 72px;
-  font-size: 1.75rem;
-  font-weight: 900;
-}
-
-.play-button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
-}
-
-/* Flash on each beat. Beat 1 is stronger. */
-.play-button.is-beat {
-  box-shadow: 0 0 0 4px var(--primary);
-}
-
-.play-button.is-beat.is-accent {
-  box-shadow: 0 0 0 8px var(--primary);
-}
-
-/* Slow / Normal: one segmented pair */
-.speed-control {
-  display: flex;
-}
-
-.speed-control button {
-  min-height: 72px;
-  font-size: 1.5rem;
-  font-weight: 900;
-}
-
-.speed-control button:first-child {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.speed-control button:last-child {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-
-/* Read-only tempo */
-.bpm-value {
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--muted);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Strum preview: the slot that plays now */
-.strum span {
-  padding: 0.1em 0.15em;
-  border-radius: 0.25em;
-  transition: background-color 0.05s;
-}
-
 .strum .is-now {
   background: var(--primary);
   color: var(--primary-text);
 }
 
-/* Chord library */
+/* Chord library: 4 per row, 3 on iPad portrait, 2 on phones */
 .chord-grid {
+  --cols: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: var(--size-2x);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* 3 per row on iPad portrait (744-1024px). 4 is too tight there. */
 @media (min-width: 40.01rem) and (max-width: 64rem) {
   .chord-grid {
-    --rows: 3;
+    --cols: 3;
   }
 }
 
-/* .card sets display: block, so set flex again for the stack */
+@media (max-width: 40rem) {
+  .chord-grid {
+    --cols: 2;
+    gap: var(--size-base);
+  }
+}
+
 .chord-tile {
-  display: flex;
   align-items: center;
   padding: var(--size-base);
 }
@@ -800,20 +809,15 @@ button.is-tapped {
   font-weight: 800;
 }
 
-@media (max-width: 40rem) {
-  .chord-grid {
-    gap: var(--size-base);
-  }
-}
-
 /* Song list */
 .song-grid {
+  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   gap: var(--size-2x);
 }
 
-/* .card sets display: block, so set flex here */
 .song-card {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--size-base);
@@ -825,18 +829,8 @@ button.is-tapped {
   transform: scale(0.98);
 }
 
-.song-item[hidden],
-.star-toggle[hidden],
-.song-group[hidden] {
-  display: none;
-}
-
-/* Title: never break inside a word. --long = letters in the longest word (server).
+/* Title: never break inside a word. --long = letters in the longest word.
    Font shrinks so that word fits next to the star (3rem). ~0.65em per bold letter. */
-.song-card {
-  container-type: inline-size;
-}
-
 .song-title {
   font-size: max(1.1rem, min(clamp(1.5rem, 1.3rem + 0.75vw, 1.75rem), (100cqi - 3rem) / (var(--long, 8) * 0.65)));
   text-wrap: balance;
@@ -876,7 +870,7 @@ button.is-tapped {
   }
 }
 
-/* Star: bookmark a song for the Learning list. Picked = filled star + tint. */
+/* Star: put a song in the Learning list. Picked = filled star. */
 .song-item {
   position: relative;
   display: grid;

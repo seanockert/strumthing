@@ -3,8 +3,9 @@ import { ChordDiagram } from '../components/ChordDiagram';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import type { Line, Segment, Song } from '../parse';
+import { longestWord } from './SongsPage';
 
-// Lyric and bar chords. Tap: strum (audio.js) and select in the panel (practice.js).
+// Tap: strum (audio.js) and select in the panel (practice.js).
 const ChordButton = ({ name, class: cls }: { name: string; class: string }) => (
   <button type="button" class={cls} data-strum={name}>
     {name}
@@ -14,7 +15,7 @@ const ChordButton = ({ name, class: cls }: { name: string; class: string }) => (
 // Chord sits on top of the first word only, so the rest of the text can wrap.
 const Seg = ({ seg }: { seg: Segment }) => {
   if (!seg.chord) return <>{seg.text}</>;
-  const [, first, rest] = seg.text.match(/^(\S*)([\s\S]*)$/) ?? ['', '', seg.text];
+  const [, first, rest] = seg.text.match(/^(\S*)([\s\S]*)$/)!;
   return (
     <>
       <span class="seg">
@@ -29,7 +30,6 @@ const Seg = ({ seg }: { seg: Segment }) => {
 const Bar = ({ bar }: { bar: string }) => {
   const names = bar.split(' ');
   if (names.length === 1) return <ChordButton name={names[0]} class="bar" />;
-  // Two chords in one bar: one button for each.
   return (
     <div class="bar bar-split">
       {names.map((n) => (
@@ -41,7 +41,8 @@ const Bar = ({ bar }: { bar: string }) => {
 
 const SongLine = ({ line }: { line: Line }) =>
   'bars' in line ? (
-    <div class="bars">
+    // --len: longest chord name. CSS shrinks the row so it fits.
+    <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
       {line.bars.map((b) => (
         <Bar bar={b} />
       ))}
@@ -65,8 +66,7 @@ const Stroke = ({ t }: { t: string }) => (
   </svg>
 );
 
-// "D - D U" -> one icon per eighth-note slot. Tap the pattern to hear it (practice.js, data-hear).
-// practice.js lights up the slot that plays. Play icon turns to Stop while it plays.
+// "D - D U" -> one icon per eighth-note slot. Tap to hear it (practice.js).
 const Strum = ({ pattern }: { pattern: string }) => (
   <button
     type="button"
@@ -87,11 +87,7 @@ const Strum = ({ pattern }: { pattern: string }) => (
   </button>
 );
 
-// Slow is 70% of the song tempo
-export const slowBpm = (bpm: number) => Math.round(bpm * 0.7);
-
-// Practice controls. Hidden until practice.js runs. It reads the saved speed and sets the BPM text.
-// Play is a separate grid item, so the portrait dock can put it next to the chord names.
+// Hidden until practice.js runs. Play is outside panel-tools so the grid can place it.
 export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) => (
   <>
     <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
@@ -99,23 +95,20 @@ export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) 
     </button>
     <div class="panel-tools" id="practice-controls" data-bpm={bpm} hidden>
       <div class="speed-control" role="group" aria-label="Speed">
-        <button type="button" class="button-quiet" data-speed="slow" aria-pressed="true">
+        <button type="button" data-speed="slow" aria-pressed="true">
           Slow
         </button>
-        <button type="button" class="button-quiet" data-speed="normal" aria-pressed="false">
+        <button type="button" data-speed="normal" aria-pressed="false">
           Normal
         </button>
       </div>
-      <p class="bpm-value">
-        <span data-bpm-value="">{slowBpm(bpm)}</span> BPM
-      </p>
       {strum && <Strum pattern={strum} />}
     </div>
   </>
 );
 
-// One panel: selected chord diagram, song chord names, practice controls.
-// CSS puts it on the right (landscape) or docks it at the bottom (portrait).
+// Selected chord diagram, song chord names, practice controls.
+// Right side in landscape, docked at the bottom in portrait.
 const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
   <aside class="chord-panel" aria-label="Chords">
     <div class="panel-cards">
@@ -125,7 +118,6 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
         </div>
       ))}
     </div>
-    {/* Small diagram of each song chord. Tap: select + strum. */}
     <div class="panel-names" role="group" aria-label="Song chords">
       {list.map((k, i) => (
         <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)} aria-label={chords[k].name}>
@@ -133,7 +125,7 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
         </button>
       ))}
     </div>
-    <button type="button" class="button-quiet panel-hide" data-hide="" aria-expanded="true" hidden>
+    <button type="button" class="panel-hide" data-hide="" aria-expanded="true" hidden>
       Hide
     </button>
     <Practice bpm={song.bpm} strum={song.strum} />
@@ -147,7 +139,7 @@ export const SongPage = ({ song }: { song: Song }) => {
       <div class="song-page">
         <article class="song">
           <header class="song-header">
-            <a href="/" class="button button-quiet back-link">
+            <a href="/" class="button back-link">
               ← Songs
             </a>
             <h1>{song.title}</h1>
@@ -155,8 +147,12 @@ export const SongPage = ({ song }: { song: Song }) => {
             {song.artist && <p class="song-by">{song.artist}</p>}
             {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
             {song.listen && (
-              <a href={song.listen} class="button button-quiet" target="_blank" rel="noopener">
-                Listen
+              <a href={song.listen} class="button icon-button" target="_blank" rel="noopener" aria-label="Listen" title="Listen">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" />
+                  <rect x="3" y="14" width="5" height="7" rx="2" />
+                  <rect x="16" y="14" width="5" height="7" rx="2" />
+                </svg>
               </a>
             )}
           </header>

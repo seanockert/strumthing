@@ -11,14 +11,14 @@ const LevelDots = ({ level }: { level: number }) => (
   </span>
 );
 
-// Letters in the longest word. CSS shrinks the title so this word fits on one line.
+// Letters in the longest word. CSS sizes the title so it fits on one line.
 export const longestWord = (title: string) => Math.max(...title.split(/\s+/).map((w) => w.length));
 
-// Whole card is one link. The star sits next to it (a button cannot be inside a link).
-// song-list.js moves starred items to the Learning grid (data-home = home grid).
+// Star sits outside the link: a button cannot be inside a link.
+// song-list.js moves starred items to Learning and back to data-home.
 const SongCard = ({ song, home }: { song: Song; home: string }) => (
   <div class="song-item" data-home={home}>
-    <a class="card song-card" href={`/songs/${song.slug}`} data-chords={song.chords.join(' ')} data-level={song.level}>
+    <a class="card song-card" href={`/songs/${song.slug}`}>
       <h3 class="song-title" style={`--long: ${longestWord(song.title)}`}>
         {song.title}
       </h3>
@@ -29,9 +29,7 @@ const SongCard = ({ song, home }: { song: Song; home: string }) => (
       </div>
       <div class="inline-half inline-wrap">
         {song.chords.map((c) => (
-          <span class="chip" data-chord={c}>
-            {c}
-          </span>
+          <span class="chip">{c}</span>
         ))}
       </div>
     </a>
@@ -42,7 +40,7 @@ const SongCard = ({ song, home }: { song: Song; home: string }) => (
 const Group = ({ title, id, list }: { title: string; id: string; list: Song[] }) => (
   <section class="stack song-group">
     <h2>{title}</h2>
-    <div class="grid-inline song-grid" id={id}>
+    <div class="song-grid" id={id}>
       {list.map((song) => (
         <SongCard song={song} home={id} />
       ))}
@@ -53,10 +51,10 @@ const Group = ({ title, id, list }: { title: string; id: string; list: Song[] })
 export const SongsPage = () => (
   <Layout title="Chord Book" active="songs">
     <h1>Songs</h1>
-    {/* Starred songs. song-list.js fills it and shows it. */}
+    {/* Starred songs. Filled by song-list.js. */}
     <section class="stack song-group learning-group" hidden>
       <h2>Learning</h2>
-      <div class="grid-inline song-grid" id="grid-learning"></div>
+      <div class="song-grid" id="grid-learning"></div>
     </section>
     <Group title="Learner songs" id="grid-learner" list={learnerSongs} />
     <Group title="Pop songs" id="grid-pop" list={popSongs} />

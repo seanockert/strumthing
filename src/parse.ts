@@ -13,7 +13,6 @@ export type Song = {
   strum?: string;
   capo: number;
   listen?: string;
-  hasLyrics: boolean;
   chords: string[]; // unique, in first-use order
   sections: Section[];
 };
@@ -58,7 +57,6 @@ export function parse(slug: string, text: string): Song {
 
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    // Blank lines are dropped. Sections give the visual breaks.
     if (!line || line.startsWith('#')) continue;
 
     const tag = line.match(/^\{\s*([\w-]+)\s*(?::\s*(.*?))?\s*\}$/);
@@ -103,9 +101,6 @@ export function parse(slug: string, text: string): Song {
     ...(meta.strum && { strum: meta.strum }),
     capo: Number.isNaN(capo) ? 0 : clamp(capo, 0, 7),
     ...(meta.listen && { listen: meta.listen }),
-    hasLyrics: kept.some((s) =>
-      s.lines.some((l) => 'segments' in l && l.segments.some((seg) => seg.text.trim())),
-    ),
     chords,
     sections: kept,
   };

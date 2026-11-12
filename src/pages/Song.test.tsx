@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import app from '../index';
-import { Practice, slowBpm } from './Song';
+import { Practice } from './Song';
 
 const get = async (path: string) => {
   const res = await app.request(path);
@@ -14,7 +14,7 @@ describe('GET /songs/:slug', () => {
     expect(status).toBe(200);
     expect(html).toContain('<h1>Amazing Grace</h1>');
     expect(html).toContain('<button type="button" class="star-toggle" data-star="amazing-grace" aria-pressed="false" aria-label="Star Amazing Grace" hidden="">');
-    expect(html).toContain('href="/" class="button button-quiet back-link"');
+    expect(html).toContain('href="/" class="button back-link"');
     expect(html).toContain('<script type="module" src="/back.js"></script>');
     // Song page has no global nav: the back link replaces it
     expect(html).not.toContain('class="nav ');
@@ -29,17 +29,14 @@ describe('GET /songs/:slug', () => {
     expect(html).not.toContain('class="bar"');
   });
 
-  it('renders one chord panel with one diagram per song chord and no popovers', async () => {
+  it('renders one chord panel with one diagram per song chord', async () => {
     const { html } = await get('/songs/amazing-grace');
-    expect(html).not.toContain('popover');
-    expect(html).not.toContain('chord-strip');
     expect(count(html, /<aside class="chord-panel"/g)).toBe(1);
     expect(count(html, /class="chord chord-lg"/g)).toBe(3);
     // First chord shows, others hidden (works with JS off)
     expect(html).toContain('<div class="panel-card" data-chord-card="G"><svg');
     expect(html).toContain('<div class="panel-card" data-chord-card="C" hidden="">');
     expect(html).toContain('<div class="panel-card" data-chord-card="D" hidden="">');
-    expect(html).not.toContain('>Strum</button>');
     // Small diagram per chord: select + strum
     expect(count(html, /class="chord chord-sm"/g)).toBe(3);
     expect(html).toContain('<button type="button" class="panel-name" data-strum="G" aria-pressed="true" aria-label="G"><svg class="chord chord-sm"');
@@ -58,10 +55,15 @@ describe('GET /songs/:slug', () => {
     expect(status).toBe(200);
     expect(html).toContain('Capo 1');
     expect(html).toContain('data-capo="1"');
-    expect(html).toMatch(/href="https:\/\/www\.youtube\.com\/[^"]+" class="button button-quiet" target="_blank" rel="noopener">Listen/);
+    expect(html).toMatch(/href="https:\/\/www\.youtube\.com\/[^"]+" class="button icon-button" target="_blank" rel="noopener" aria-label="Listen"/);
     expect(html).toContain('<button type="button" class="bar" data-strum="Em">Em</button>');
     expect(html).not.toContain('class="seg"');
     expect(html).not.toContain('class="lyric-line"');
+  });
+
+  it('tells CSS the longest chord name in each bar row', async () => {
+    const { html } = await get('/songs/horse-with-no-name');
+    expect(html).toContain('<div class="bars" style="--len: 9">');
   });
 
   it('renders two-chord bars as two buttons', async () => {
@@ -86,11 +88,6 @@ describe('practice controls', () => {
     expect(html).toContain('data-speed="normal" aria-pressed="false">Normal</button>');
     // The strum pattern is the Hear button
     expect(html).toContain('<button type="button" class="strum" data-hear="" aria-pressed="false" aria-label="Hear the strum: D rest D U D U">');
-    expect(html).not.toContain('>Hear the strum</button>');
-    // Slow is the default: 70% of 80
-    expect(html).toContain('<span data-bpm-value="">56</span> BPM');
-    expect(html).not.toContain('data-bpm-step');
-    expect(html).not.toContain('Fast');
     expect(count(html, /data-speed=/g)).toBe(2);
     expect(html).toContain('<script src="/practice.js" defer=""></script>');
   });
@@ -109,18 +106,11 @@ describe('practice controls', () => {
     const { html } = await get('/songs/perfect');
     const bpm = Number(html.match(/data-bpm="(\d+)" hidden=""/)![1]);
     expect(bpm).not.toBe(80);
-    expect(html).toContain(`<span data-bpm-value="">${slowBpm(bpm)}</span>`);
   });
 
   it('starts at 80 when the song has no bpm, with no strum button when no strum', () => {
     const html = String(<Practice />);
     expect(html).toContain('data-bpm="80"');
-    expect(html).toContain('<span data-bpm-value="">56</span>');
     expect(html).not.toContain('data-hear');
-  });
-
-  it('rounds Slow to 70%', () => {
-    expect(slowBpm(80)).toBe(56);
-    expect(slowBpm(95)).toBe(67);
   });
 });

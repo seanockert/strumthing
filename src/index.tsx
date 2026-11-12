@@ -12,7 +12,6 @@ app.get('/', (c) => c.html(<SongsPage />));
 
 app.get('/chords', (c) => c.html(<ChordsPage />));
 
-// Service worker: pre-caches every page, so the app works offline.
 app.get('/sw.js', (c) =>
   c.body(swScript(['/', '/chords', ...songs.map((s) => `/songs/${s.slug}`)]), 200, {
     'Content-Type': 'text/javascript; charset=utf-8',

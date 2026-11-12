@@ -7,7 +7,7 @@ import { longestWord } from './pages/SongsPage';
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
 describe('GET /chords', () => {
-  it('shows all chords, easy first, with no "I know this" button', async () => {
+  it('shows all chords, easy first', async () => {
     const res = await app.request('/chords');
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -15,8 +15,6 @@ describe('GET /chords', () => {
     for (const key of easyChords) expect(html).toContain(`class="card stack chord-tile" data-chord-key="${key}"`);
     expect(count(html, /class="card stack chord-tile"/g)).toBe(Object.keys(chords).length);
     expect(count(html, /class="chord chord-lg"/g)).toBe(Object.keys(chords).length);
-    expect(html).not.toContain('known-toggle');
-    expect(html).not.toContain('I know');
 
     // Easy group comes before the rest.
     expect(html.indexOf('Easy chords')).toBeLessThan(html.indexOf('More chords'));
@@ -28,10 +26,6 @@ describe('GET /chords', () => {
     expect(html).toContain('data-chord-key="F"');
     expect(html).toContain('data-chord-key="Fbarre"');
     expect(html).toContain('<p class="chord-note">big barre</p>');
-  });
-
-  it('has no dev route', async () => {
-    expect((await app.request('/dev/diagrams')).status).toBe(404);
   });
 });
 
@@ -47,7 +41,6 @@ describe('GET /', () => {
     for (const song of songs) expect(html).toContain(esc(song.title));
     expect(count(html, /class="card song-card"/g)).toBe(songs.length);
     expect(html.indexOf('Learner songs')).toBeLessThan(html.indexOf('Pop songs'));
-    expect(html).not.toContain('can-play');
     expect(html).toContain('href="/chords"');
   });
 
@@ -66,15 +59,11 @@ describe('GET /', () => {
   it('tells CSS the longest word of each title', async () => {
     const html = await (await app.request('/')).text();
     expect(html).toContain('<h3 class="song-title" style="--long: 10">Wonderwall</h3>');
-    expect(html).not.toContain('overflow-wrap: anywhere');
     expect(longestWord('House of the Rising Sun')).toBe(6);
   });
 
-  it('puts chords, level and capo on each card', async () => {
+  it('puts level and capo on each card', async () => {
     const html = await (await app.request('/')).text();
-    for (const song of songs) {
-      expect(html).toContain(`href="/songs/${song.slug}" data-chords="${song.chords.join(' ')}"`);
-    }
     expect(html).toContain('aria-label="Level 1"');
 
     const capo = songs.find((s) => s.capo > 0)!;
