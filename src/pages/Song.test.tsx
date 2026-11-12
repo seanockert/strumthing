@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import app from '../index';
-import { chordId, Practice } from './Song';
+import { chordId, Practice, slowBpm } from './Song';
 
 const get = async (path: string) => {
   const res = await app.request(path);
@@ -69,33 +69,46 @@ describe('GET /songs/:slug', () => {
 });
 
 describe('practice controls', () => {
-  it('renders hidden controls with Play and the song bpm', async () => {
+  it('renders hidden controls with Play, Slow / Normal and Hear the strum', async () => {
     const { html } = await get('/songs/amazing-grace');
     expect(html).toContain('<div class="strip-controls" id="practice-controls" data-bpm="80" hidden="">');
     expect(html).toContain('data-play="" aria-pressed="false">Play</button>');
-    expect(html).toContain('<span data-bpm-value="">80</span>');
-    expect(count(html, /data-bpm-step=/g)).toBe(2);
-    expect(count(html, /data-speed=/g)).toBe(3);
+    expect(html).toContain('data-speed="slow" aria-pressed="true">Slow</button>');
+    expect(html).toContain('data-speed="normal" aria-pressed="false">Normal</button>');
+    expect(html).toContain('data-hear="" aria-pressed="false">Hear the strum</button>');
+    // Slow is the default: 70% of 80
+    expect(html).toContain('<span data-bpm-value="">56</span> BPM');
+    expect(html).not.toContain('data-bpm-step');
+    expect(html).not.toContain('Fast');
+    expect(count(html, /data-speed=/g)).toBe(2);
     expect(html).toContain('<script src="/practice.js" defer=""></script>');
+  });
+
+  it('renders one slot span per strum token', async () => {
+    const { html } = await get('/songs/amazing-grace');
+    // D - D U D U
+    expect(count(html, /data-slot="\d+"/g)).toBe(6);
+    expect(html).toContain('<span class="strum-beat" data-slot="0">D</span>');
+    expect(html).toContain('<span class="strum-rest" data-slot="1">–</span>');
+    expect(html).toContain('<span class="strum-beat" data-slot="5">U</span>');
   });
 
   it('uses a different song bpm', async () => {
     const { html } = await get('/songs/perfect');
-    expect(html).toMatch(/data-bpm="(\d+)" hidden=""/);
-    const bpm = html.match(/data-bpm="(\d+)"/)![1];
-    expect(bpm).not.toBe('80');
-    expect(html).toContain(`<span data-bpm-value="">${bpm}</span>`);
+    const bpm = Number(html.match(/data-bpm="(\d+)" hidden=""/)![1]);
+    expect(bpm).not.toBe(80);
+    expect(html).toContain(`<span data-bpm-value="">${slowBpm(bpm)}</span>`);
   });
 
-  it('starts at 80 when the song has no bpm', () => {
+  it('starts at 80 when the song has no bpm, with no strum button when no strum', () => {
     const html = String(<Practice />);
     expect(html).toContain('data-bpm="80"');
-    expect(html).toContain('<span data-bpm-value="">80</span>');
+    expect(html).toContain('<span data-bpm-value="">56</span>');
+    expect(html).not.toContain('data-hear');
   });
 
-  it('starts with Med scroll pressed', () => {
-    const html = String(<Practice bpm={100} />);
-    expect(html).toMatch(/aria-pressed="true">Med</);
-    expect(count(html, /aria-pressed="true"/g)).toBe(1);
+  it('rounds Slow to 70%', () => {
+    expect(slowBpm(80)).toBe(56);
+    expect(slowBpm(95)).toBe(67);
   });
 });

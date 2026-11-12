@@ -1,19 +1,25 @@
-// Song page practice: metronome, auto-scroll, wake lock.
-// HTML: #practice-controls[data-bpm] with [data-play], [data-bpm-step], [data-bpm-value], [data-speed] (px/s).
+// Song page practice: metronome + auto-scroll (Play), strum preview (Hear the strum), wake lock.
+// HTML: #practice-controls[data-bpm] with [data-play], [data-speed="slow|normal"], [data-bpm-value], [data-hear].
+// Strum display: .strum [data-slot] spans with text D, U or – (rest). One span = one eighth note.
 (() => {
   const box = document.getElementById('practice-controls');
   if (!box) return;
   box.hidden = false;
-  const $$ = (s) => box.querySelectorAll(s);
-  const play = box.querySelector('[data-play]');
-  const value = box.querySelector('[data-bpm-value]');
-  let bpm = Number(box.dataset.bpm) || 80;
-  let speed = Number(box.querySelector('[data-speed][aria-pressed="true"]')?.dataset.speed) || 0;
-  let ctx, bus, timer, next, beat, raf, last, pos, lock, playing;
+  const $ = (s) => box.querySelector(s);
+  const play = $('[data-play]');
+  const hear = $('[data-hear]');
+  const slots = [...document.querySelectorAll('.strum [data-slot]')];
+  const base = Number(box.dataset.bpm) || 80;
+  const SCROLL = 0.2; // auto-scroll px/s for each bpm. Amazing Grace: ~565 px per 48-beat verse
+  let speed = localStorage.getItem('speed') === 'normal' ? 'normal' : 'slow';
+  let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode; // mode: 'beat' | 'strum' | null
   let pauseUntil = 0;
+  const bpm = () => (speed === 'slow' ? Math.round(base * 0.7) : base);
+  const at = (t, fn) => setTimeout(fn, Math.max(0, (t - ctx.currentTime) * 1000));
 
   // Click: short beep. Beat 1 is higher and louder. Flash Play on the beat.
-  const click = (t, accent) => {
+  const click = (t, i) => {
+    const accent = i % 4 === 0;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.frequency.value = accent ? 1000 : 800;
@@ -22,35 +28,46 @@
     osc.connect(env).connect(bus);
     osc.start(t);
     osc.stop(t + 0.03);
-    setTimeout(() => {
-      if (!playing) return;
+    at(t, () => {
+      if (mode !== 'beat') return;
       play.classList.toggle('is-accent', accent);
       play.classList.add('is-beat');
       setTimeout(() => play.classList.remove('is-beat'), 120);
-    }, (t - ctx.currentTime) * 1000);
+    });
   };
 
-  // Lookahead scheduler: every 25 ms, queue the clicks for the next 100 ms
+  // One strum slot on the first song chord. D = down, U = up (top 4 strings, quieter), – = rest.
+  const stroke = (t, i) => {
+    const el = slots[i % slots.length];
+    const svg = document.querySelector('.chord-strip svg[data-frets]');
+    const { strum, parseFrets } = window.chordAudio;
+    const frets = parseFrets(svg?.dataset.frets);
+    const s = el.textContent;
+    if (svg && s === 'D') strum(frets, svg.dataset.capo, { when: t });
+    if (svg && s === 'U') strum(frets.map((f, n) => (n < 2 ? null : f)), svg.dataset.capo, { up: true, gain: 0.6, when: t });
+    at(t, () => mode === 'strum' && slots.forEach((x) => x.classList.toggle('is-now', x === el)));
+  };
+
+  // Lookahead scheduler: every 25 ms, queue the steps for the next 100 ms
   const tick = () => {
     if (next < ctx.currentTime) next = ctx.currentTime + 0.05; // after a stall, do not play a burst
-    for (; next < ctx.currentTime + 0.1; next += 60 / bpm, beat = (beat + 1) % 4) click(next, beat === 0);
+    for (; next < ctx.currentTime + 0.1; next += job.len()) {
+      const j = job;
+      if (step === j.count) return clearInterval(timer), at(next, () => job === j && stop());
+      job.fire(next, step++);
+    }
   };
 
-  // Auto-scroll at `speed` px/s. Pause after a manual touch. Stop at page end.
+  // Auto-scroll at SCROLL × bpm px/s. Pause after a manual touch. Stop at page end.
   const scroll = (now) => {
     const dt = last ? (now - last) / 1000 : 0;
     last = now;
-    if (!speed || now < pauseUntil) pos = null;
+    if (now < pauseUntil) pos = null;
     else {
       if (pos == null || Math.abs(pos - scrollY) > 2) pos = scrollY; // user moved the page
-      scrollTo(0, (pos += speed * dt));
+      scrollTo(0, (pos += SCROLL * bpm() * dt));
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 1) return (raf = 0);
     }
-    raf = requestAnimationFrame(scroll);
-  };
-  const startScroll = () => {
-    cancelAnimationFrame(raf);
-    last = 0;
     raf = requestAnimationFrame(scroll);
   };
   const hold = () => (pauseUntil = performance.now() + 2000);
@@ -61,57 +78,55 @@
   const wake = () => navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {});
 
   const show = () => {
-    play.textContent = playing ? 'Stop' : 'Play';
-    play.setAttribute('aria-pressed', !!playing);
-    value.textContent = bpm;
-    $$('[data-bpm-step]').forEach((b) => (b.disabled = b.dataset.bpmStep < 0 ? bpm <= 40 : bpm >= 200));
-    $$('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.speed) === speed));
+    play.textContent = mode === 'beat' ? 'Stop' : 'Play';
+    play.setAttribute('aria-pressed', mode === 'beat');
+    hear?.setAttribute('aria-pressed', mode === 'strum');
+    $('[data-bpm-value]').textContent = bpm();
+    box.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.speed === speed));
   };
 
-  const start = () => {
+  // Start one mode. It stops the other mode first.
+  const start = (m) => {
+    stop();
     ctx = window.chordAudio?.context; // getter: read it in the tap handler
     if (!ctx) return;
     bus = ctx.createGain();
     bus.connect(ctx.destination);
-    playing = true;
+    mode = m;
+    job = m === 'beat' ? { len: () => 60 / bpm(), fire: click } : { len: () => 30 / bpm(), fire: stroke, count: slots.length * 2 };
     next = ctx.currentTime + 0.05;
-    beat = 0;
+    step = 0;
     tick();
     timer = setInterval(tick, 25);
-    startScroll();
-    wake();
+    if (m === 'beat') (last = 0), (raf = requestAnimationFrame(scroll)), wake();
     show();
   };
 
-  const stop = () => {
-    if (!playing) return;
-    playing = false;
+  function stop() {
+    if (!mode) return;
+    mode = null;
     clearInterval(timer);
     bus.disconnect(); // cut clicks that are already queued
     cancelAnimationFrame(raf);
-    raf = 0;
     lock?.release().catch(() => {});
     lock = null;
     play.classList.remove('is-beat', 'is-accent');
+    slots.forEach((x) => x.classList.remove('is-now'));
     show();
-  };
+  }
 
-  play.addEventListener('click', () => (playing ? stop() : start()));
-  $$('[data-bpm-step]').forEach((b) =>
+  play.addEventListener('click', () => (mode === 'beat' ? stop() : start('beat')));
+  hear?.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
+  box.querySelectorAll('[data-speed]').forEach((b) =>
     b.addEventListener('click', () => {
-      bpm = Math.min(200, Math.max(40, bpm + Number(b.dataset.bpmStep)));
-      show();
+      speed = b.dataset.speed;
+      try {
+        localStorage.setItem('speed', speed);
+      } catch {}
+      show(); // tempo and scroll read bpm() each step, so a running mode follows
     }),
   );
-  // Tap the active speed again to turn scroll off
-  $$('[data-speed]').forEach((b) =>
-    b.addEventListener('click', () => {
-      speed = Number(b.dataset.speed) === speed ? 0 : Number(b.dataset.speed);
-      if (playing && speed && !raf) startScroll();
-      show();
-    }),
-  );
-  document.addEventListener('visibilitychange', () => playing && !document.hidden && wake());
+  document.addEventListener('visibilitychange', () => mode === 'beat' && !document.hidden && wake());
   addEventListener('pagehide', stop);
   show();
 })();

@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 // Load public/audio.js with stub globals. No AudioContext is made until a tap.
-type Audio = { noteFor: (s: number, f: unknown, capo?: unknown) => number | null; parseFrets: (s: string) => (number | null)[] };
+type Audio = {
+  noteFor: (s: number, f: unknown, capo?: unknown) => number | null;
+  parseFrets: (s: string) => (number | null)[];
+  strum: (frets: (number | null)[], capo?: unknown, opts?: { up?: boolean; gain?: number; when?: number }) => void;
+};
 let audio: Audio;
 
 beforeAll(async () => {
@@ -28,5 +32,49 @@ describe('audio note math', () => {
     expect(frets[0]).toBeNull();
     expect(frets.map((f, s) => audio.noteFor(s, f, '2'))).toEqual([null, 50, 54, 57, 62, 66]);
     expect(audio.noteFor(0, 'x')).toBeNull();
+  });
+});
+
+describe('strum', () => {
+  // Stub AudioContext: log each note start time and gain.
+  const log: { when: number; gain: number; buf: unknown }[] = [];
+  beforeAll(() => {
+    const node = () => ({ connect: (n: any) => n, gain: { value: 1 }, frequency: {}, type: '' });
+    (globalThis as any).window.AudioContext = class {
+      sampleRate = 8000;
+      currentTime = 1;
+      state = 'running';
+      destination = node();
+      createGain = () => node();
+      createBiquadFilter = () => node();
+      createDynamicsCompressor = () => node();
+      createBuffer = (_c: number, len: number) => ({ getChannelData: () => new Float32Array(len) });
+      createBufferSource() {
+        const src: any = node();
+        src.connect = (g: any) => ((src.vol = g), g);
+        src.start = (when: number) => log.push({ when, gain: src.vol.gain.value, buf: src.buffer });
+        return src;
+      }
+    };
+  });
+
+  it('strums down at once by default', () => {
+    log.length = 0;
+    audio.strum(audio.parseFrets('x,3,2,0,1,0'));
+    expect(log).toHaveLength(5);
+    expect(log[0].when).toBeCloseTo(1.01);
+    expect(log.every((n) => n.gain === 1)).toBe(true);
+  });
+
+  it('plays up strums high to low, at a set time and gain', () => {
+    const top = [null, null, 0, 0, 0, 0];
+    log.length = 0;
+    audio.strum(top);
+    const down = log.map((n) => n.buf);
+    log.length = 0;
+    audio.strum(top, 0, { up: true, gain: 0.6, when: 2 });
+    expect(log.map((n) => down.indexOf(n.buf))).toEqual([3, 2, 1, 0]);
+    expect(log.map((n) => n.when)).toEqual([2, 2.035, 2.07, 2.105].map((t) => expect.closeTo(t, 6)));
+    expect(log.every((n) => n.gain === 0.6)).toBe(true);
   });
 });

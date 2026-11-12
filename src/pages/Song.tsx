@@ -56,48 +56,42 @@ const SongLine = ({ line }: { line: Line }) =>
     </p>
   );
 
-// "D - D U" -> big spaced tokens. "-" is a rest.
+// "D - D U" -> big spaced tokens. "-" is a rest. One span per eighth-note slot (practice.js lights it up).
 const Strum = ({ pattern }: { pattern: string }) => (
   <p class="strum" aria-label={`Strum: ${pattern}`}>
-    {pattern.split(/\s+/).map((t) => (
-      <span class={t === '-' ? 'strum-rest' : 'strum-beat'}>{t === '-' ? '–' : t}</span>
+    {pattern.split(/\s+/).map((t, i) => (
+      <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-slot={i}>
+        {t === '-' ? '–' : t}
+      </span>
     ))}
   </p>
 );
 
-// Scroll speeds in px per second
-const SPEEDS = [
-  ['Slow', 15],
-  ['Med', 30],
-  ['Fast', 55],
-] as const;
+// Slow is 70% of the song tempo
+export const slowBpm = (bpm: number) => Math.round(bpm * 0.7);
 
-// Practice controls. Hidden until practice.js runs.
-export const Practice = ({ bpm = 80 }: { bpm?: number }) => (
+// Practice controls. Hidden until practice.js runs. It reads the saved speed and sets the BPM text.
+export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) => (
   <div class="strip-controls" id="practice-controls" data-bpm={bpm} hidden>
     <button type="button" class="play-button" data-play="" aria-pressed="false">
       Play
     </button>
-    <div class="bpm-control" role="group" aria-label="Speed in beats per minute">
-      <button type="button" class="button-quiet" data-bpm-step="-5" aria-label="Slower">
-        −
+    <div class="speed-control" role="group" aria-label="Speed">
+      <button type="button" class="button-quiet" data-speed="slow" aria-pressed="true">
+        Slow
       </button>
-      <p class="bpm-value">
-        <span data-bpm-value="">{bpm}</span>
-        <small>BPM</small>
-      </p>
-      <button type="button" class="button-quiet" data-bpm-step="5" aria-label="Faster">
-        +
+      <button type="button" class="button-quiet" data-speed="normal" aria-pressed="false">
+        Normal
       </button>
     </div>
-    <div class="scroll-control" role="group" aria-label="Scroll speed">
-      <span class="scroll-label">Scroll</span>
-      {SPEEDS.map(([name, px]) => (
-        <button type="button" class="button-quiet" data-speed={px} aria-pressed={name === 'Med' ? 'true' : 'false'}>
-          {name}
-        </button>
-      ))}
-    </div>
+    {strum && (
+      <button type="button" class="button-quiet hear-button" data-hear="" aria-pressed="false">
+        Hear the strum
+      </button>
+    )}
+    <p class="bpm-value">
+      <span data-bpm-value="">{slowBpm(bpm)}</span> BPM
+    </p>
   </div>
 );
 
@@ -167,7 +161,7 @@ export const SongPage = ({ song }: { song: Song }) => {
               </button>
             ))}
           </div>
-          <Practice bpm={song.bpm} />
+          <Practice bpm={song.bpm} strum={song.strum} />
         </div>
       </article>
       <script src="/practice.js" defer></script>

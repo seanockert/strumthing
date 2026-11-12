@@ -8,7 +8,8 @@
 //   then the popover in its popovertarget, then the document. Empty value = first svg[data-frets] in that scope.
 // - .chord-strip svg[data-frets] or [data-strum-target] (the svg or an element with it inside): strum.
 // - A strummed svg gets .is-strumming for a short time.
-// API: window.chordAudio = { pluck(midi, when?), strum(frets, capo?), context, noteFor, parseFrets }.
+// API: window.chordAudio = { pluck(midi, when?, gain?), strum(frets, capo?, opts?), context, noteFor, parseFrets }.
+// strum opts: { up?: high to low, gain?: 0-1 (default 1), when?: AudioContext time to start (default now) }.
 // context is a getter: it makes and resumes the shared AudioContext (call it in a user gesture).
 
 (() => {
@@ -69,24 +70,24 @@
     return buf;
   }
 
-  function pluck(midi, when = 0) {
+  function pluck(midi, when = 0, gain = 1) {
     ensure();
     if (!cache.has(midi)) cache.set(midi, render(midi));
     const src = ctx.createBufferSource();
+    const vol = ctx.createGain();
     src.buffer = cache.get(midi);
-    src.connect(out);
+    vol.gain.value = gain;
+    src.connect(vol).connect(out);
     src.start(Math.max(when, ctx.currentTime));
   }
 
-  // frets: low to high, null or 'x' = muted.
-  function strum(frets, capo = 0) {
+  // frets: low to high, null or 'x' = muted. up = play high to low.
+  function strum(frets, capo = 0, { up = false, gain = 1, when = 0 } = {}) {
     ensure();
-    const start = ctx.currentTime + 0.01;
-    let k = 0;
-    frets.forEach((f, s) => {
-      const n = noteFor(s, f, capo);
-      if (n != null) pluck(n, start + GAP * k++);
-    });
+    const start = Math.max(when, ctx.currentTime + 0.01);
+    const notes = frets.map((f, s) => noteFor(s, f, capo)).filter((n) => n != null);
+    if (up) notes.reverse();
+    notes.forEach((n, k) => pluck(n, start + GAP * k, gain));
   }
 
   function flash(el, cls, ms) {

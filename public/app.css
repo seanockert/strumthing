@@ -545,42 +545,59 @@ button.chord-name {
   box-shadow: 0 0 0 8px var(--accent);
 }
 
-.bpm-control,
-.scroll-control {
+/* Slow / Normal: one segmented pair */
+.speed-control {
   display: flex;
-  align-items: center;
-  gap: var(--size-half);
 }
 
-.bpm-control button {
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.bpm-value {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 3.5ch;
-  font-size: 2.25rem;
+.speed-control button {
+  min-height: 72px;
+  font-size: 1.5rem;
   font-weight: 900;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 
-.bpm-value small,
-.scroll-label {
-  font-size: 0.875rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
+.speed-control button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
-.scroll-control [aria-pressed='true'] {
+.speed-control button:last-child {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.speed-control [aria-pressed='true'],
+.hear-button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-text);
   box-shadow: none;
+}
+
+.hear-button {
+  min-height: 72px;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+/* Read-only tempo */
+.bpm-value {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Strum preview: the slot that plays now */
+.strum span {
+  padding-inline: 0.1em;
+  border-radius: 0.2em;
+  transition: background-color 0.05s;
+}
+
+.strum .is-now {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Narrow screens (iPad portrait, phones): controls go above the chords */
@@ -602,13 +619,15 @@ button.chord-name {
   }
 }
 
-/* Phones: Play and BPM on one row */
+/* Phones: Play fills the row */
 @media (max-width: 30rem) {
   .play-button {
     flex: 1;
     min-width: 0;
     font-size: 1.5rem;
   }
+}
+
 /* Chord library */
 .chord-grid {
   gap: var(--size-2x);
