@@ -173,6 +173,7 @@ export const SongPage = ({ song }: { song: Song }) => {
         <ChordPanel song={song} list={list} />
       </div>
       <script src="/practice.js" defer></script>
+      <script type="module" src="/stars.js"></script>
     </Layout>
   );
 };

@@ -14,8 +14,8 @@ export const Layout = ({ title, active, bare, children }: Props) => html`<!docty
       <title>{title === 'Chord Book' ? title : `${title} · Chord Book`}</title>
       <link rel="stylesheet" href="/styles.css" />
       <link rel="stylesheet" href="/app.css" />
+      {/* Page scripts (modules) are added by each page */}
       <script src="/audio.js" defer></script>
-      <script src="/app.js" defer></script>
     </head>
     <body>
       {!bare && (

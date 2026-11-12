@@ -12,7 +12,7 @@ const LevelDots = ({ level }: { level: number }) => (
 );
 
 // Whole card is one link. The star sits next to it (a button cannot be inside a link).
-// app.js reads data-chords and data-level, and moves starred items to the Learning grid (data-home = home grid).
+// song-list.js reads data-chords and data-level, and moves starred items to the Learning grid (data-home = home grid).
 const SongCard = ({ song, home }: { song: Song; home: string }) => (
   <div class="song-item" data-home={home}>
     <a class="card song-card" href={`/songs/${song.slug}`} data-chords={song.chords.join(' ')} data-level={song.level}>
@@ -49,7 +49,7 @@ export const SongsPage = () => (
   <Layout title="Chord Book" active="songs">
     <div class="inline-between inline-wrap">
       <h1>Songs</h1>
-      {/* Hidden until app.js runs. Without JS all songs show. */}
+      {/* Hidden until song-list.js runs. Without JS all songs show. */}
       <button id="can-play-toggle" class="button can-play" aria-pressed="false" hidden>
         Songs I can play
       </button>
@@ -60,12 +60,14 @@ export const SongsPage = () => (
         Learn some chords first
       </a>
     </div>
-    {/* Starred songs. app.js fills it and shows it. */}
+    {/* Starred songs. song-list.js fills it and shows it. */}
     <section class="stack song-group learning-group" hidden>
       <h2>Learning</h2>
       <div class="grid-inline song-grid" id="grid-learning"></div>
     </section>
     <Group title="Learner songs" id="grid-learner" list={learnerSongs} />
     <Group title="Pop songs" id="grid-pop" list={popSongs} />
+    <script type="module" src="/song-list.js"></script>
+    <script type="module" src="/stars.js"></script>
   </Layout>
 );

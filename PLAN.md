@@ -38,7 +38,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 - **KV** (phase 4 only) if you want to add songs from your phone.
 - **localStorage** for known chords and done songs. One device, so no sync.
 - **Chord data:** `@tombatossals/chords-db` (MIT, check before ship). Copy only the ~30 open chords into `src/chords.ts` to keep the bundle small.
-- **Client JS:** `app.js` + `audio.js` (no build step, no framework, ~250 lines total). Metronome, auto-scroll, wake lock, localStorage, sound.
+- **Client JS:** small plain files in `public/`, one per job (see "Client JS"). No build step, no framework.
 - **Audio:** Web Audio Karplus-Strong synthesis (plucked string from a noise burst and a feedback delay). No sample files, so it works offline with zero download.
 
 ## Song source
@@ -177,15 +177,20 @@ Start from `styles.css` (css-layouts). Changes:
 - Add `app.css` for: colours, type scale, buttons (min 56×56px touch target), cards, chord chips, sticky strip, popover style, `prefers-color-scheme: dark`.
 - Set `--content: min(60ch, ...)` in `.breakout` for wider lyric lines on iPad landscape.
 
-## Client JS (`public/app.js`)
+## Client JS (`public/*.js`)
 
-Keep `app.js` + `audio.js` under ~250 lines. `app.js` functions:
+Plain JS, no build step, no framework. One file per job. Each file under ~200 lines.
 
-- `known()` / `toggleKnown(chord)` — localStorage `known-chords` (string array).
-- Mark chips on song list. Apply "Songs I can play" filter (cards have `data-chords="G C D"`).
-- Metronome: Web Audio `OscillatorNode` click, scheduled ahead with `audioContext.currentTime`. Accent on beat 1.
-- Auto-scroll: `requestAnimationFrame`, pixels per second from a slider.
-- Wake lock: `navigator.wakeLock.request('screen')` on play. Release on stop.
+| File | Loaded on | Job |
+|---|---|---|
+| `audio.js` | all pages | Karplus-Strong sound, tap to strum / pluck |
+| `store.js` | (imported) | Saved lists in localStorage, `onShow` |
+| `chords-page.js` | `/chords` | "I know this" ticks (`known-chords`) |
+| `song-list.js` | `/` | Chips, "Songs I can play" filter, sort, Learning group |
+| `stars.js` | `/`, song page | Star buttons (`starred-songs`), sends `stars-change` |
+| `practice.js` | song page | Chord panel, metronome, auto-scroll, wake lock, strum preview |
+
+Page scripts are ES modules (`type="module"`). `audio.js` and `practice.js` are classic deferred scripts.
 
 ## PWA / offline
 
@@ -207,7 +212,7 @@ guitar/
       SongCard.tsx
   songs/*.cho
   public/
-    styles.css  app.css  app.js  sw.js  manifest.webmanifest  icons/
+    styles.css  app.css  *.js  sw.js  manifest.webmanifest  icons/
   wrangler.jsonc
   package.json
 ```

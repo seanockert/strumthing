@@ -43,5 +43,6 @@ export const ChordsPage = () => (
     <p class="lead">Tap “I know this” when you can play it.</p>
     <Group title="Easy chords" ids={easyChords} />
     <Group title="More chords" ids={moreChords} />
+    <script type="module" src="/chords-page.js"></script>
   </Layout>
 );
