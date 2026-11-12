@@ -13,6 +13,7 @@ export const Layout = ({ title, active, children }: Props) => html`<!doctype htm
       <title>{title === 'Chord Book' ? title : `${title} · Chord Book`}</title>
       <link rel="stylesheet" href="/styles.css" />
       <link rel="stylesheet" href="/app.css" />
+      <script src="/audio.js" defer></script>
       <script src="/app.js" defer></script>
     </head>
     <body>
