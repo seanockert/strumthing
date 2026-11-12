@@ -1,0 +1,911 @@
+/* Chord Book app styles. Layout classes are in styles.css. */
+
+:root {
+  --bg: #fff8ee;
+  --surface: #ffffff;
+  --text: #1f1a14;
+  --muted: #6b6157;
+  --line: #e6dccd;
+  /* 3 levels: primary = main action (filled). selected = picked item (tint + ring). neutral = surface. */
+  --primary: #0f766e;
+  --primary-text: #ffffff;
+  --selected-bg: #d2f1ec;
+  --chord: #0f766e;
+  --star: #e0a400;
+  --chip-bg: #ece6dc;
+  --radius: 1rem;
+  --tap: 56px;
+  --shadow: 0 2px 0 var(--line);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1712;
+    --surface: #2a231c;
+    --text: #fbf5ec;
+    --muted: #b8ab9c;
+    --line: #42382e;
+    --primary: #5fd3c4;
+    --primary-text: #10201e;
+    --selected-bg: #213c38;
+    --chord: #7fe0d3;
+    --star: #ffd23f;
+    --chip-bg: #3a3129;
+  }
+}
+
+/* Base: 20px on iPad and up, a bit smaller on phones */
+html {
+  font-size: clamp(17px, 1rem + 0.5vw, 20px);
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-weight: 500;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.5rem + 2.5vw, 3rem);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0;
+}
+
+.lead {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+a {
+  color: inherit;
+}
+
+/* Page frame */
+.main {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+  padding-block: var(--size-2x) var(--size-4x);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--size-half) max(1rem, env(safe-area-inset-left));
+  background: var(--bg);
+  border-bottom: 2px solid var(--line);
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--size-2x);
+  border-radius: 999px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.nav-link[aria-current='page'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Buttons: big, bold, easy to tap */
+.button,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--size-half);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--size-2x);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s;
+}
+
+/* Do not stretch buttons in stack layouts */
+[class^='stack'] > :is(.button, button),
+[class*=' stack'] > :is(.button, button) {
+  align-self: flex-start;
+}
+
+.button:active,
+button:active {
+  transform: scale(0.96);
+}
+
+.button-quiet {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+/* Main action: one or two per screen */
+.button-primary,
+.play-button {
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: none;
+}
+
+/* Picked item: tint + ring, so it is clear but quieter than the main action */
+.panel-name[aria-pressed='true'],
+.speed-control [aria-pressed='true'],
+.strum[aria-pressed='true'] {
+  background: var(--selected-bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+
+.button-big {
+  min-height: 72px;
+  font-size: 1.5rem;
+}
+
+:focus-visible {
+  outline: 4px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Cards */
+.card {
+  display: block;
+  padding: var(--size-2x);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+  text-decoration: none;
+}
+
+/* Chord chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  font-weight: 800;
+}
+
+/* Badge (e.g. Capo 2) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Chord diagram */
+/* viewBox is 270 wide. lg at 400px makes each string tap area ~59px. */
+.chord {
+  display: block;
+  height: auto;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 800;
+}
+
+.chord-sm {
+  width: 9rem;
+}
+
+.chord-lg {
+  width: min(400px, 100%);
+}
+
+.chord-name {
+  fill: currentColor;
+  font-size: 40px;
+}
+
+.chord-fret,
+.chord-string line {
+  stroke-width: 3;
+}
+
+.chord-nut {
+  stroke-width: 10;
+}
+
+.chord-basefret {
+  fill: currentColor;
+  font-size: 26px;
+}
+
+.chord-x {
+  fill: currentColor;
+  font-size: 28px;
+}
+
+.chord-o {
+  stroke-width: 4;
+}
+
+.chord-dot circle,
+.chord-barre rect {
+  fill: var(--primary);
+}
+
+.chord-dot text,
+.chord-barre text {
+  fill: var(--primary-text);
+  font-size: 22px;
+}
+
+.string-hit {
+  cursor: pointer;
+}
+
+/* Song view. Portrait / narrow: one column, chord panel docked at the bottom. */
+.song-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.song {
+  container-type: inline-size;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4x);
+  width: min(100% - 2rem, 44rem);
+  margin-inline: auto;
+  padding-block: var(--size-base) var(--size-2x);
+}
+
+/* Compact header: one row that wraps */
+.song-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-half) var(--size-base);
+}
+
+.song-header h1 {
+  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+}
+
+.back-link {
+  padding-inline: var(--size-base);
+}
+
+.song-by {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.badge-capo {
+  min-height: 2.75rem;
+}
+
+/* Strum pattern = Hear button. Play icon, then one arrow per slot. */
+.strum {
+  justify-content: space-between;
+  gap: 0.2em;
+  min-height: 72px;
+  padding-inline: var(--size-base);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.strum-play {
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-end: 0.3em;
+  fill: var(--primary);
+}
+
+.strum .icon-stop,
+.strum[aria-pressed='true'] .icon-play {
+  display: none;
+}
+
+.strum[aria-pressed='true'] .icon-stop {
+  display: inline;
+}
+
+.strum > span {
+  display: inline-flex;
+}
+
+.stroke {
+  width: 0.75em;
+  height: 1em;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.strum-rest {
+  color: var(--muted);
+}
+
+.section-label {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Lyric line. Each chord sits in an inline-block on top of its first word. Size follows the song column. */
+.lyric-line {
+  font-size: clamp(1.5rem, 1rem + 2.5cqi, 1.875rem);
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.seg {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+/* Higher specificity than the svg .chord-name rule */
+button.chord-name {
+  display: flex;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-inline: -0.25em 0.15em;
+  padding: 0 0.25em;
+  border-radius: 0.5rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--chord);
+  font-size: clamp(1.5rem, 1rem + 2.5cqi, 1.875rem);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Bar lines: grid of big chord boxes. Font scales with the grid so "A7sus4" fits. */
+.bars {
+  --cols: 4;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--size-base);
+}
+
+.bar,
+.bar-chord {
+  min-width: 0;
+  min-height: 5rem;
+  padding: 0 var(--size-quarter);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+  font-size: clamp(1.25rem, 26cqi / var(--cols), 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Two chords in one bar: stack them */
+.bar-split {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--size-quarter);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bar-split .bar-chord {
+  min-height: var(--tap);
+}
+
+@media (max-width: 30rem) {
+  .bars {
+    --cols: 2;
+  }
+}
+
+/* Tapped chord in the lyrics or bars: one short flash (practice.js adds .is-tapped) */
+button.is-tapped {
+  animation: tap-flash 0.45s ease-out;
+}
+
+@keyframes tap-flash {
+  from {
+    background: var(--selected-bg);
+    box-shadow: inset 0 0 0 3px var(--primary);
+  }
+}
+
+/* Chord panel. Portrait dock: one short band in 3 columns.
+   Left: diagram + Strum. Middle: chord names + Hide. Right: Play, speed, Hear the strum, pattern. */
+.chord-panel {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'card names names'
+    'card play speed'
+    'hide strum strum';
+  align-items: center;
+  gap: var(--size-half) var(--size-base);
+  padding: var(--size-half) var(--size-base) max(var(--size-half), env(safe-area-inset-bottom));
+  background: var(--bg);
+  box-shadow: 0 -2px 0 var(--line);
+}
+
+.chord-panel [hidden] {
+  display: none;
+}
+
+.panel-cards {
+  grid-area: card;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.panel-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-half);
+}
+
+.panel-card .chord-lg {
+  width: auto;
+  max-width: 100%;
+  height: min(18dvh, 12rem);
+  cursor: pointer;
+}
+
+.panel-names {
+  grid-area: names;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-half);
+  min-width: 0;
+}
+
+/* Small diagram button for each song chord */
+.panel-name {
+  flex: none;
+  padding: var(--size-quarter);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.panel-name .chord-sm {
+  width: 4.5rem;
+}
+
+.panel-hide {
+  grid-area: hide;
+  justify-self: center;
+  padding-inline: var(--size-base);
+}
+
+.chord-panel .play-button {
+  grid-area: play;
+}
+
+/* Tools children join the panel grid */
+.panel-tools:not([hidden]) {
+  display: contents;
+}
+
+.panel-tools button {
+  padding-inline: var(--size-base);
+}
+
+.speed-control {
+  grid-area: speed;
+}
+
+.speed-control button {
+  flex: 1;
+}
+
+/* No room in the panel: Slow / Normal is enough */
+.bpm-value {
+  display: none;
+}
+
+.panel-tools .strum {
+  grid-area: strum;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 0.2em;
+  font-size: 1.5rem;
+}
+
+/* Phones: diagram left, tools right, chord names below */
+@media (max-width: 34rem) {
+  .chord-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'card play play'
+      'card speed speed'
+      'card strum strum'
+      'names names hide';
+  }
+
+  .panel-card .chord-lg {
+    height: 20dvh;
+  }
+
+  .panel-names {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .panel-tools button {
+    font-size: 1.125rem;
+  }
+
+  /* 8 slots must fit half a phone width */
+  .panel-tools .strum {
+    gap: 0.1em;
+    padding-inline: var(--size-half);
+    font-size: 1.05rem;
+  }
+
+  .strum span {
+    padding-inline: 0.05em;
+  }
+}
+
+/* Hide folds the diagram and tools to one row. Portrait / narrow only. */
+@media (orientation: portrait), (max-width: 55.99rem) {
+  .chord-panel.is-folded {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'names hide play';
+  }
+
+  .is-folded :is(.panel-cards, .speed-control, .strum) {
+    display: none;
+  }
+
+  .is-folded .panel-names {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    align-self: center;
+  }
+}
+
+/* Landscape: song on the left, panel on the right at full height */
+@media (orientation: landscape) and (min-width: 56rem) {
+  .song-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 32vw, 26rem);
+    align-items: start;
+  }
+
+  .chord-panel {
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(12rem, 1fr);
+    grid-template-areas: 'card card' 'names names' 'play speed' 'strum strum';
+    align-items: stretch;
+    gap: var(--size-base);
+    padding: var(--size-base) max(var(--size-base), env(safe-area-inset-right)) var(--size-base) var(--size-base);
+    box-shadow: -2px 0 0 var(--line);
+  }
+
+  .panel-cards,
+  .panel-card {
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* Diagram fills the free height. svg keeps its shape. */
+  .panel-card .chord-lg {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .panel-names {
+    flex-wrap: wrap;
+  }
+
+  .panel-hide {
+    display: none;
+  }
+
+  .panel-name .chord-sm {
+    width: 4.75rem;
+  }
+
+  /* Shorter buttons (still above 56px) leave more height for the diagram */
+  .chord-panel button {
+    min-height: 60px;
+  }
+
+}
+
+/* Audio feedback (audio.js): flash a string on pluck, all strings on strum */
+.chord-string line {
+  transition: stroke 0.25s, stroke-width 0.25s;
+}
+
+.chord-string.is-playing line,
+.chord.is-strumming .chord-string line {
+  stroke: var(--primary);
+  stroke-width: 7;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chord.is-strumming {
+    animation: strum-pulse 0.3s ease-out;
+  }
+}
+
+@keyframes strum-pulse {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.play-button {
+  min-width: 6rem;
+  min-height: 72px;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.play-button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Flash on each beat. Beat 1 is stronger. */
+.play-button.is-beat {
+  box-shadow: 0 0 0 4px var(--primary);
+}
+
+.play-button.is-beat.is-accent {
+  box-shadow: 0 0 0 8px var(--primary);
+}
+
+/* Slow / Normal: one segmented pair */
+.speed-control {
+  display: flex;
+}
+
+.speed-control button {
+  min-height: 72px;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.speed-control button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.speed-control button:last-child {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* Read-only tempo */
+.bpm-value {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Strum preview: the slot that plays now */
+.strum span {
+  padding: 0.1em 0.15em;
+  border-radius: 0.25em;
+  transition: background-color 0.05s;
+}
+
+.strum .is-now {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+/* Chord library */
+.chord-grid {
+  gap: var(--size-2x);
+}
+
+/* 3 per row on iPad portrait (744-1024px). 4 is too tight there. */
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .chord-grid {
+    --rows: 3;
+  }
+}
+
+/* .card sets display: block, so set flex again for the stack */
+.chord-tile {
+  display: flex;
+  align-items: center;
+  padding: var(--size-base);
+}
+
+.chord-tile .chord-lg {
+  cursor: pointer;
+}
+
+.chord-note {
+  margin-top: calc(var(--size-base) * -1);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+@media (max-width: 40rem) {
+  .chord-grid {
+    gap: var(--size-base);
+  }
+}
+
+/* Song list */
+.song-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--size-2x);
+}
+
+/* .card sets display: block, so set flex here */
+.song-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-base);
+  min-height: 12rem;
+  transition: transform 0.08s;
+}
+
+.song-card:active {
+  transform: scale(0.98);
+}
+
+.song-item[hidden],
+.star-toggle[hidden],
+.song-group[hidden] {
+  display: none;
+}
+
+.song-title {
+  font-size: clamp(1.5rem, 1.3rem + 0.75vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+
+.song-artist {
+  margin-top: calc(var(--size-half) * -1);
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.level-dots {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+
+.dot.is-on {
+  background: var(--muted);
+}
+
+.song-card .chip {
+  font-size: 1.1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Star: bookmark a song for the Learning list. Picked = filled star + tint. */
+.song-item {
+  position: relative;
+  display: grid;
+}
+
+.song-item .star-toggle {
+  position: absolute;
+  top: var(--size-half);
+  right: var(--size-half);
+}
+
+.song-item .song-title {
+  padding-inline-end: 3rem;
+}
+
+.star-toggle {
+  min-width: var(--tap);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.star-toggle svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.star-toggle[aria-pressed='true'] {
+  color: var(--star);
+}
+
+.star-toggle[aria-pressed='true'] svg {
+  fill: currentColor;
+}

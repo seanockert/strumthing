@@ -1,0 +1,22 @@
+{title: I'm Yours}
+{artist: Jason Mraz}
+{level: 1}
+{bpm: 76}
+{capo: 4}
+{strum: D - D U - U D U}
+{listen: https://www.youtube.com/watch?v=EkHTsc9PU2A}
+
+# The same 4 chords loop for the full song.
+{intro}
+| G | D | Em | C |
+
+{verse}
+| G | D | Em | C |
+| G | D | Em | C |
+
+{chorus}
+| G | D | Em | C |
+| G | D | Em | C |
+
+{outro}
+| G | D | Em | C | G |
