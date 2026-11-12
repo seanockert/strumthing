@@ -12,9 +12,7 @@
   --selected-bg: #d2f1ec;
   --chord: #0f766e;
   --star: #e0a400;
-  --known: #2f9e44;
-  --known-bg: #d3f9d8;
-  --unknown-bg: #ece6dc;
+  --chip-bg: #ece6dc;
   --radius: 1rem;
   --tap: 56px;
   --shadow: 0 2px 0 var(--line);
@@ -34,9 +32,7 @@
     --selected-bg: #213c38;
     --chord: #7fe0d3;
     --star: #ffd23f;
-    --known: #69db7c;
-    --known-bg: #1e3a24;
-    --unknown-bg: #3a3129;
+    --chip-bg: #3a3129;
   }
 }
 
@@ -214,13 +210,8 @@ button:active {
   min-height: 2.25rem;
   padding: 0 0.75rem;
   border-radius: 999px;
-  background: var(--unknown-bg);
+  background: var(--chip-bg);
   font-weight: 800;
-}
-
-.chip.is-known {
-  background: var(--known-bg);
-  color: var(--known);
 }
 
 /* Badge (e.g. Capo 2) */
@@ -793,74 +784,29 @@ button.is-tapped {
 }
 
 /* .card sets display: block, so set flex again for the stack */
-.known-card {
+.chord-tile {
   display: flex;
   align-items: center;
   padding: var(--size-base);
-  transition: box-shadow 0.15s;
 }
 
-.known-card:has([aria-pressed='true']) {
-  box-shadow: var(--shadow), inset 0 0 0 4px var(--known);
+.chord-tile .chord-lg {
+  cursor: pointer;
 }
 
-.known-note {
+.chord-note {
   margin-top: calc(var(--size-base) * -1);
   color: var(--muted);
   font-weight: 800;
-}
-
-.known-card > .known-toggle {
-  align-self: stretch;
-  margin-top: auto;
-  padding-inline: var(--size-base);
-  background: var(--unknown-bg);
-  color: var(--text);
-  text-align: center;
-}
-
-.known-toggle[aria-pressed='true'] {
-  background: var(--known-bg);
-  color: var(--known);
-  box-shadow: inset 0 0 0 3px var(--known);
-}
-
-.known-toggle[aria-pressed='true']::before {
-  content: '✓';
 }
 
 @media (max-width: 40rem) {
   .chord-grid {
     gap: var(--size-base);
   }
-
-  .known-card {
-    padding: var(--size-base);
-  }
-
-  .known-card > .known-toggle {
-    padding-inline: var(--size-half);
-    font-size: 1.1rem;
-  }
 }
 
 /* Song list */
-.can-play {
-  min-height: 72px;
-  background: var(--unknown-bg);
-  color: var(--text);
-}
-
-.can-play[aria-pressed='true'] {
-  background: var(--known-bg);
-  color: var(--known);
-  box-shadow: inset 0 0 0 3px var(--known);
-}
-
-.can-play[aria-pressed='true']::before {
-  content: '✓';
-}
-
 .song-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   gap: var(--size-2x);
@@ -879,11 +825,9 @@ button.is-tapped {
   transform: scale(0.98);
 }
 
-.can-play[hidden],
 .song-item[hidden],
 .star-toggle[hidden],
-.song-group[hidden],
-.song-empty[hidden] {
+.song-group[hidden] {
   display: none;
 }
 

@@ -6,7 +6,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 
 - Show songs with chord names above the lyrics.
 - Tap a chord to see a large finger-position diagram and hear it strummed. Tap a string to hear that note.
-- Show which songs he can play with the chords he knows.
+- Star the songs he is learning now. They show at the top of the song list.
 - Run full-screen from the iPad Home Screen. Work offline.
 
 ## Not in scope (v1)
@@ -26,7 +26,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 | SVGuitar library (client JS) | Own `<ChordDiagram>` JSX component, server-rendered SVG | ~60 lines. No client dependency. Works without JS. |
 | Own text format (`Verse: G \| D`) | ChordPro subset | Standard format. Easy to parse. Many free songs already use it. |
 | Static PWA **or** Hono API | Hono on Workers, server-rendered HTML | One deploy. Pages are plain HTML, so they cache well for offline. |
-| Separate progress screen | Tick chords in the chord library. Song list filters on known chords | One less screen. Progress becomes useful, not only a record. |
+| Separate progress screen | Star songs to learn (Learning list). No chord ticks | One less screen. "I know this" ticks were removed (CHD-24): not used. |
 | Modal for chord diagram | Native `popover` attribute | No JS. Safari 17+ supports it. |
 | Metronome + auto-scroll + next chord | Metronome + auto-scroll only | See "Not in scope". |
 
@@ -36,7 +36,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 - **Workers Static Assets** for CSS, JS, icons, manifest, service worker.
 - **No database in v1.** Songs are `.cho` files in the repo, imported at build time. Add a song = commit + `wrangler deploy`.
 - **KV** (phase 4 only) if you want to add songs from your phone.
-- **localStorage** for known chords and done songs. One device, so no sync.
+- **localStorage** for starred songs. One device, so no sync.
 - **Chord data:** `@tombatossals/chords-db` (MIT, check before ship). Copy only the ~30 open chords into `src/chords.ts` to keep the bundle small.
 - **Client JS:** small plain files in `public/`, one per job (see "Client JS"). No build step, no framework.
 - **Audio:** Web Audio Karplus-Strong synthesis (plucked string from a noise burst and a feedback delay). No sample files, so it works offline with zero download.
@@ -128,9 +128,9 @@ Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen
 ### 1. Song list (`/`)
 - Two groups: "Learner songs" and "Pop songs".
 - Card for each song: title (large, bold), artist, level dots, chord chips, "Capo N" when set. Whole card is the tap target.
-- Chips he knows are green. Chips he does not know are grey.
-- Filter toggle: **"Songs I can play"** (all chords known). Default on when he knows 3+ chords.
-- Sort by level, then by number of unknown chords.
+- Chord chips are plain (no known / unknown colours).
+- Star button on each card. Starred songs show first, in a "Learning" group.
+- Sort by level, then title.
 - Layout: `.grid-inline` (cards collapse to one column on small screens).
 
 ### 2. Song view (`/songs/:slug`)
@@ -144,7 +144,7 @@ Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen
 
 ### 3. Chord library (`/chords`)
 - Grid of diagrams, grouped: Easy (Em, C, G, D, A, E, Am, Dm), then the rest.
-- Tap "I know this" on a chord to tick it. Saved in localStorage.
+- Tap a chord to hear it. Tap a string to hear one note.
 - Layout: `.grid-blocks-4` (2 per row on small screens).
 
 ## Chord diagram component
@@ -185,8 +185,7 @@ Plain JS, no build step, no framework. One file per job. Each file under ~200 li
 |---|---|---|
 | `audio.js` | all pages | Karplus-Strong sound, tap to strum / pluck |
 | `store.js` | (imported) | Saved lists in localStorage, `onShow` |
-| `chords-page.js` | `/chords` | "I know this" ticks (`known-chords`) |
-| `song-list.js` | `/` | Chips, "Songs I can play" filter, sort, Learning group |
+| `song-list.js` | `/` | Learning group (starred songs) |
 | `stars.js` | `/`, song page | Star buttons (`starred-songs`), sends `stars-change` |
 | `practice.js` | song page | Chord panel, metronome, auto-scroll, wake lock, strum preview |
 

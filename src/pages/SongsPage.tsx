@@ -12,7 +12,7 @@ const LevelDots = ({ level }: { level: number }) => (
 );
 
 // Whole card is one link. The star sits next to it (a button cannot be inside a link).
-// song-list.js reads data-chords and data-level, and moves starred items to the Learning grid (data-home = home grid).
+// song-list.js moves starred items to the Learning grid (data-home = home grid).
 const SongCard = ({ song, home }: { song: Song; home: string }) => (
   <div class="song-item" data-home={home}>
     <a class="card song-card" href={`/songs/${song.slug}`} data-chords={song.chords.join(' ')} data-level={song.level}>
@@ -47,19 +47,7 @@ const Group = ({ title, id, list }: { title: string; id: string; list: Song[] })
 
 export const SongsPage = () => (
   <Layout title="Chord Book" active="songs">
-    <div class="inline-between inline-wrap">
-      <h1>Songs</h1>
-      {/* Hidden until song-list.js runs. Without JS all songs show. */}
-      <button id="can-play-toggle" class="button can-play" aria-pressed="false" hidden>
-        Songs I can play
-      </button>
-    </div>
-    <div class="stack song-empty" hidden>
-      <p class="lead">No songs yet. You need to know more chords.</p>
-      <a href="/chords" class="button">
-        Learn some chords first
-      </a>
-    </div>
+    <h1>Songs</h1>
     {/* Starred songs. song-list.js fills it and shows it. */}
     <section class="stack song-group learning-group" hidden>
       <h2>Learning</h2>

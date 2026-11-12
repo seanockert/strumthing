@@ -12,16 +12,13 @@ export const chordVariant = (key: string) => {
   return key.endsWith('barre') ? 'big barre' : key;
 };
 
+// Tap the diagram to strum it, a string to pluck it (audio.js).
 const ChordCard = ({ id }: { id: string }) => {
   const variant = chordVariant(id);
-  const label = variant ? `${chords[id].name} (${variant})` : chords[id].name;
   return (
-    <li class="card stack known-card">
+    <li class="card stack chord-tile" data-chord-key={id}>
       <ChordDiagram chord={chords[id]} size="lg" />
-      {variant && <p class="known-note">{variant}</p>}
-      <button class="button known-toggle" data-chord={id} aria-pressed="false" aria-label={`I know ${label}`}>
-        I know this
-      </button>
+      {variant && <p class="chord-note">{variant}</p>}
     </li>
   );
 };
@@ -40,9 +37,8 @@ const Group = ({ title, ids }: { title: string; ids: string[] }) => (
 export const ChordsPage = () => (
   <Layout title="Chords" active="chords">
     <h1>Chords</h1>
-    <p class="lead">Tap “I know this” when you can play it.</p>
+    <p class="lead">Tap a chord to hear it. Tap a string to hear one note.</p>
     <Group title="Easy chords" ids={easyChords} />
     <Group title="More chords" ids={moreChords} />
-    <script type="module" src="/chords-page.js"></script>
   </Layout>
 );
