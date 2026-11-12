@@ -6,6 +6,7 @@
 // - .string-hit[data-string="n"] inside that svg: pluck string n. Flash .chord-string[data-string="n"] (.is-playing).
 // - [data-strum="G"] (button): strum svg[data-chord="G"]. Search order: closest [data-chord-card] or [popover],
 //   then the popover in its popovertarget, then the document. Empty value = first svg[data-frets] in that scope.
+//   Song page: lyric, bar and panel chord buttons find their svg in the .chord-panel cards.
 // - .chord-strip svg[data-frets] or [data-strum-target] (the svg or an element with it inside): strum.
 // - A strummed svg gets .is-strumming for a short time.
 // API: window.chordAudio = { pluck(midi, when?, gain?), strum(frets, capo?, opts?), context, noteFor, parseFrets }.

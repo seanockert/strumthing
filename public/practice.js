@@ -1,12 +1,46 @@
-// Song page practice: metronome + auto-scroll (Play), strum preview (Hear the strum), wake lock.
-// HTML: #practice-controls[data-bpm] with [data-play], [data-speed="slow|normal"], [data-bpm-value], [data-hear].
+// Song page: chord panel (select, hide) and practice: metronome + auto-scroll (Play),
+// strum preview (Hear the strum), wake lock.
+// HTML: .chord-panel with [data-chord-card="G"] cards (one shown), [data-hide], [data-play],
+// #practice-controls[data-bpm] with [data-speed="slow|normal"], [data-bpm-value], [data-hear].
 // Strum display: .strum [data-slot] spans with text D, U or – (rest). One span = one eighth note.
 (() => {
+  const panel = document.querySelector('.chord-panel');
   const box = document.getElementById('practice-controls');
-  if (!box) return;
-  box.hidden = false;
-  const $ = (s) => box.querySelector(s);
+  if (!panel || !box) return;
+  const $ = (s) => panel.querySelector(s);
+  const cards = [...panel.querySelectorAll('[data-chord-card]')];
   const play = $('[data-play]');
+  const hideBtn = $('[data-hide]');
+  box.hidden = play.hidden = hideBtn.hidden = false;
+
+  // Select a chord: show its card, press its name, highlight it in the song. audio.js strums it.
+  const pick = (key) => {
+    if (!cards.some((c) => c.dataset.chordCard === key)) return;
+    cards.forEach((c) => (c.hidden = c.dataset.chordCard !== key));
+    document.querySelectorAll('[data-strum]:not([data-chord-card] *)').forEach((b) => {
+      const on = b.dataset.strum === key;
+      if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', on);
+      else b.classList.toggle('is-picked', on);
+    });
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-strum]');
+    if (b && !b.closest('[data-chord-card]')) pick(b.dataset.strum);
+  });
+  pick(cards[0]?.dataset.chordCard);
+
+  // Hide / Show the diagram and tools (portrait dock only). Saved in localStorage.
+  const fold = (on) => {
+    panel.classList.toggle('is-folded', on);
+    hideBtn.textContent = on ? 'Show' : 'Hide';
+    hideBtn.setAttribute('aria-expanded', !on);
+    try {
+      localStorage.setItem('panel-folded', on ? '1' : '');
+    } catch {}
+  };
+  hideBtn.addEventListener('click', () => fold(!panel.classList.contains('is-folded')));
+  fold(localStorage.getItem('panel-folded') === '1');
+
   const hear = $('[data-hear]');
   const slots = [...document.querySelectorAll('.strum [data-slot]')];
   const base = Number(box.dataset.bpm) || 80;
@@ -36,10 +70,10 @@
     });
   };
 
-  // One strum slot on the first song chord. D = down, U = up (top 4 strings, quieter), – = rest.
+  // One strum slot on the selected chord. D = down, U = up (top 4 strings, quieter), – = rest.
   const stroke = (t, i) => {
     const el = slots[i % slots.length];
-    const svg = document.querySelector('.chord-strip svg[data-frets]');
+    const svg = $('[data-chord-card]:not([hidden]) svg[data-frets]');
     const { strum, parseFrets } = window.chordAudio;
     const frets = parseFrets(svg?.dataset.frets);
     const s = el.textContent;

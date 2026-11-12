@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import app from '../index';
-import { chordId, Practice, slowBpm } from './Song';
+import { Practice, slowBpm } from './Song';
 
 const get = async (path: string) => {
   const res = await app.request(path);
@@ -8,40 +8,46 @@ const get = async (path: string) => {
 };
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
-describe('chordId', () => {
-  it('makes safe ids', () => {
-    expect(chordId('G')).toBe('chord-G');
-    expect(chordId('D/F#')).toBe('chord-D-Fsharp');
-    expect(chordId('D6add9/F#')).toBe('chord-D6add9-Fsharp');
-  });
-});
-
 describe('GET /songs/:slug', () => {
   it('renders a lyric song', async () => {
     const { status, html } = await get('/songs/amazing-grace');
     expect(status).toBe(200);
     expect(html).toContain('<h1>Amazing Grace</h1>');
     expect(html).toContain('href="/" class="button button-quiet back-link"');
-    expect(html).toContain('80 BPM');
-    expect(html).toContain('class="strum"');
+    // Song page has no global nav: the back link replaces it
+    expect(html).not.toContain('class="nav ');
+    expect(html).toContain('<main class="main-bare">');
+    // Header: plain strum text. Slot spans are in the panel.
+    expect(html).toContain('<p class="strum-text">D – D U D U</p>');
     expect(html).not.toContain('badge-capo');
     // Chord above its syllable
     expect(html).toContain(
-      '<span class="seg"><button type="button" class="chord-name" popovertarget="chord-G" data-strum="G">G</button><span class="seg-text">mazing</span></span>',
+      '<span class="seg"><button type="button" class="chord-name" data-strum="G">G</button><span class="seg-text">mazing</span></span>',
     );
     expect(html).not.toContain('class="bar"');
   });
 
-  it('renders one popover and one strip chord per song chord', async () => {
+  it('renders one chord panel with one diagram per song chord and no popovers', async () => {
     const { html } = await get('/songs/amazing-grace');
-    for (const k of ['G', 'C', 'D']) {
-      expect(count(html, new RegExp(`<div popover="auto" id="chord-${k}"`, 'g'))).toBe(1);
-      expect(html).toContain(`class="button button-big" data-strum="${k}">Strum</button>`);
-      expect(html).toContain(`popovertarget="chord-${k}" popovertargetaction="hide"`);
-    }
+    expect(html).not.toContain('popover');
+    expect(html).not.toContain('chord-strip');
+    expect(count(html, /<aside class="chord-panel"/g)).toBe(1);
     expect(count(html, /class="chord chord-lg"/g)).toBe(3);
-    expect(count(html, /class="strip-chord"/g)).toBe(3);
+    // First chord shows, others hidden (works with JS off)
+    expect(html).toContain('<div class="panel-card" data-chord-card="G"><svg');
+    expect(html).toContain('<div class="panel-card" data-chord-card="C" hidden="">');
+    expect(html).toContain('<div class="panel-card" data-chord-card="D" hidden="">');
+    expect(count(html, /class="button button-big" data-strum="">Strum<\/button>/g)).toBe(3);
+    // Chord names: select + strum
+    expect(html).toContain('<button type="button" class="panel-name" data-strum="G" aria-pressed="true">G</button>');
+    expect(html).toContain('<button type="button" class="panel-name" data-strum="C" aria-pressed="false">C</button>');
+    expect(html).toContain('data-hide="" aria-expanded="true" hidden="">Hide</button>');
     expect(html).toContain('id="practice-controls"');
+  });
+
+  it('keeps the global nav on other pages', async () => {
+    const { html } = await get('/');
+    expect(html).toContain('class="nav inline-half"');
   });
 
   it('renders a pop song as bar boxes with capo and listen', async () => {
@@ -50,7 +56,7 @@ describe('GET /songs/:slug', () => {
     expect(html).toContain('Capo 1');
     expect(html).toContain('data-capo="1"');
     expect(html).toMatch(/href="https:\/\/www\.youtube\.com\/[^"]+" class="button button-quiet" target="_blank" rel="noopener">Listen/);
-    expect(html).toContain('<button type="button" class="bar" popovertarget="chord-Em" data-strum="Em">Em</button>');
+    expect(html).toContain('<button type="button" class="bar" data-strum="Em">Em</button>');
     expect(html).not.toContain('class="seg"');
     expect(html).not.toContain('class="lyric-line"');
   });
@@ -58,7 +64,7 @@ describe('GET /songs/:slug', () => {
   it('renders two-chord bars as two buttons', async () => {
     const { html } = await get('/songs/wonderwall');
     expect(html).toContain('class="bar bar-split"');
-    expect(html).toContain('class="bar-chord" popovertarget="chord-Em7"');
+    expect(html).toContain('<button type="button" class="bar-chord" data-strum="Em7">Em7</button>');
   });
 
   it('returns 404 for an unknown slug', async () => {
@@ -71,8 +77,8 @@ describe('GET /songs/:slug', () => {
 describe('practice controls', () => {
   it('renders hidden controls with Play, Slow / Normal and Hear the strum', async () => {
     const { html } = await get('/songs/amazing-grace');
-    expect(html).toContain('<div class="strip-controls" id="practice-controls" data-bpm="80" hidden="">');
-    expect(html).toContain('data-play="" aria-pressed="false">Play</button>');
+    expect(html).toContain('<div class="panel-tools" id="practice-controls" data-bpm="80" hidden="">');
+    expect(html).toContain('data-play="" aria-pressed="false" hidden="">Play</button>');
     expect(html).toContain('data-speed="slow" aria-pressed="true">Slow</button>');
     expect(html).toContain('data-speed="normal" aria-pressed="false">Normal</button>');
     expect(html).toContain('data-hear="" aria-pressed="false">Hear the strum</button>');

@@ -134,14 +134,12 @@ Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen
 - Layout: `.grid-inline` (cards collapse to one column on small screens).
 
 ### 2. Song view (`/songs/:slug`)
-- Header: title, back link, BPM, strum pattern.
-- Body: sections with chord names above words. Large type (min 1.5rem). Layout: `.breakout`.
-- "Capo N" badge and "Listen" button at the top when set.
+- Compact header row: back link, title, artist, Capo badge, strum pattern (text), Listen. No global nav.
+- Body: sections with chord names above words. Large type (min 1.5rem).
 - Bar-line songs show a grid of big chord boxes (4 per row) in place of lyric lines.
-- Each chord name is a `<button popovertarget="chord-G">`. Tap opens the large diagram and strums the chord.
-- In the large diagram: tap a string to hear it. Big "Strum" button under it.
-- Sticky bottom strip: diagrams for all chords in the song (`.inline` with horizontal scroll). Tap one to strum it.
-- Controls in strip: Play/Stop (metronome + auto-scroll), BPM −/+, scroll speed.
+- Each chord name is a `<button data-strum="G">`. Tap strums the chord and selects it in the chord panel. The selected chord is highlighted in the song.
+- One chord panel (`aside.chord-panel`): selected chord large diagram (tap a string to hear it, big "Strum" button), song chord names (select + strum), practice controls (Play, Slow/Normal, Hear the strum with the strum pattern).
+- Landscape (min 56rem): panel is a sticky right column at full height. Portrait / narrow: panel docks at the bottom. "Hide" folds the diagram (localStorage).
 - Wake lock on while playing so the screen stays on.
 
 ### 3. Chord library (`/chords`)
@@ -157,7 +155,7 @@ Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen
 - Dot with finger number (1–4) inside.
 - `O` above open strings, `X` above muted strings.
 - Fret number at the side when `baseFret > 1`.
-- Sizes: small (strip) and large (popover). Same SVG, scaled with CSS.
+- Sizes: small and large (chord panel, library). Same SVG, scaled with CSS.
 - `data-chord` and `data-frets` on the `<svg>`. In large size, a tall invisible `<rect data-string>` per string as a tap area.
 
 ## Audio (`public/audio.js`)

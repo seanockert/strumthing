@@ -3,12 +3,9 @@ import { ChordDiagram } from '../components/ChordDiagram';
 import { Layout } from '../components/Layout';
 import type { Line, Segment, Song } from '../parse';
 
-// Safe popover id for a chord key. "D/F#" -> "chord-D-Fsharp".
-export const chordId = (key: string) =>
-  `chord-${key.replace(/#/g, 'sharp').replace(/[^A-Za-z0-9_-]+/g, '-')}`;
-
+// Lyric and bar chords. Tap: strum (audio.js) and select in the panel (practice.js).
 const ChordButton = ({ name, class: cls }: { name: string; class: string }) => (
-  <button type="button" class={cls} popovertarget={chordId(name)} data-strum={name}>
+  <button type="button" class={cls} data-strum={name}>
     {name}
   </button>
 );
@@ -71,52 +68,82 @@ const Strum = ({ pattern }: { pattern: string }) => (
 export const slowBpm = (bpm: number) => Math.round(bpm * 0.7);
 
 // Practice controls. Hidden until practice.js runs. It reads the saved speed and sets the BPM text.
+// Play is a separate grid item, so the portrait dock can put it next to the chord names.
 export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) => (
-  <div class="strip-controls" id="practice-controls" data-bpm={bpm} hidden>
-    <button type="button" class="play-button" data-play="" aria-pressed="false">
+  <>
+    <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
       Play
     </button>
-    <div class="speed-control" role="group" aria-label="Speed">
-      <button type="button" class="button-quiet" data-speed="slow" aria-pressed="true">
-        Slow
-      </button>
-      <button type="button" class="button-quiet" data-speed="normal" aria-pressed="false">
-        Normal
-      </button>
+    <div class="panel-tools" id="practice-controls" data-bpm={bpm} hidden>
+      <div class="speed-control" role="group" aria-label="Speed">
+        <button type="button" class="button-quiet" data-speed="slow" aria-pressed="true">
+          Slow
+        </button>
+        <button type="button" class="button-quiet" data-speed="normal" aria-pressed="false">
+          Normal
+        </button>
+      </div>
+      <p class="bpm-value">
+        <span data-bpm-value="">{slowBpm(bpm)}</span> BPM
+      </p>
+      {strum && (
+        <button type="button" class="button-quiet hear-button" data-hear="" aria-pressed="false">
+          Hear the strum
+        </button>
+      )}
+      {strum && <Strum pattern={strum} />}
     </div>
-    {strum && (
-      <button type="button" class="button-quiet hear-button" data-hear="" aria-pressed="false">
-        Hear the strum
-      </button>
-    )}
-    <p class="bpm-value">
-      <span data-bpm-value="">{slowBpm(bpm)}</span> BPM
-    </p>
-  </div>
+  </>
+);
+
+// One panel: selected chord diagram, song chord names, practice controls.
+// CSS puts it on the right (landscape) or docks it at the bottom (portrait).
+const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
+  <aside class="chord-panel" aria-label="Chords">
+    <div class="panel-cards">
+      {list.map((k, i) => (
+        <div class="panel-card" data-chord-card={k} hidden={i > 0}>
+          <ChordDiagram chord={chords[k]} size="lg" capo={song.capo} />
+          {/* Empty data-strum: strum the svg in this card */}
+          <button type="button" class="button button-big" data-strum="">
+            Strum
+          </button>
+        </div>
+      ))}
+    </div>
+    <div class="panel-names" role="group" aria-label="Song chords">
+      {list.map((k, i) => (
+        <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)}>
+          {chords[k].name}
+        </button>
+      ))}
+    </div>
+    <button type="button" class="button-quiet panel-hide" data-hide="" aria-expanded="true" hidden>
+      Hide
+    </button>
+    <Practice bpm={song.bpm} strum={song.strum} />
+  </aside>
 );
 
 export const SongPage = ({ song }: { song: Song }) => {
   const list = song.chords.filter((k) => chords[k]);
   return (
-    <Layout title={song.title} active="songs">
-      <article class="song stack-2x">
-        <div class="breakout song-body">
-          <header class="song-header stack">
+    <Layout title={song.title} bare>
+      <div class="song-page">
+        <article class="song">
+          <header class="song-header">
             <a href="/" class="button button-quiet back-link">
               ← Songs
             </a>
             <h1>{song.title}</h1>
-            {song.artist && <p class="lead">{song.artist}</p>}
-            <div class="inline-wrap song-info">
-              {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
-              {song.bpm && <span class="bpm">{song.bpm} BPM</span>}
-              {song.listen && (
-                <a href={song.listen} class="button button-quiet" target="_blank" rel="noopener">
-                  Listen
-                </a>
-              )}
-            </div>
-            {song.strum && <Strum pattern={song.strum} />}
+            {song.artist && <p class="song-by">{song.artist}</p>}
+            {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
+            {song.strum && <p class="strum-text">{song.strum.replace(/-/g, '–')}</p>}
+            {song.listen && (
+              <a href={song.listen} class="button button-quiet" target="_blank" rel="noopener">
+                Listen
+              </a>
+            )}
           </header>
 
           {song.sections.map((s) => (
@@ -127,43 +154,9 @@ export const SongPage = ({ song }: { song: Song }) => {
               ))}
             </section>
           ))}
-        </div>
-
-        {list.map((k) => (
-          <div popover="auto" id={chordId(k)} class="chord-card" data-chord-card="">
-            <ChordDiagram chord={chords[k]} size="lg" capo={song.capo} />
-            <button type="button" class="button button-big" data-strum={k}>
-              Strum
-            </button>
-            <button
-              type="button"
-              class="button button-quiet"
-              popovertarget={chordId(k)}
-              popovertargetaction="hide"
-            >
-              Close
-            </button>
-          </div>
-        ))}
-
-        <div class="chord-strip">
-          <div class="strip-chords">
-            {list.map((k) => (
-              <button
-                type="button"
-                class="strip-chord"
-                data-chord-card=""
-                data-strum={k}
-                popovertarget={chordId(k)}
-                aria-label={`${k} chord`}
-              >
-                <ChordDiagram chord={chords[k]} size="sm" capo={song.capo} />
-              </button>
-            ))}
-          </div>
-          <Practice bpm={song.bpm} strum={song.strum} />
-        </div>
-      </article>
+        </article>
+        <ChordPanel song={song} list={list} />
+      </div>
       <script src="/practice.js" defer></script>
     </Layout>
   );
