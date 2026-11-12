@@ -1,0 +1,241 @@
+# Chord Book: plan
+
+A simple chord and song viewer for one beginner on one iPad. No login, no ads, works offline.
+
+## Goals
+
+- Show songs with chord names above the lyrics.
+- Tap a chord to see a large finger-position diagram and hear it strummed. Tap a string to hear that note.
+- Show which songs he can play with the chords he knows.
+- Run full-screen from the iPad Home Screen. Work offline.
+
+## Not in scope (v1)
+
+- Accounts and login (except one password for the edit form, phase 4).
+- Tabs (fret-by-fret notation). Chords only.
+- Mic feedback, games, video lessons. Use JustinGuitar for lessons.
+- "Next chord" highlight in time with the beat. It needs timing data for each song. Too much work for small value.
+- Copyrighted lyrics. Modern songs get chords and sections only.
+- Left-handed diagrams.
+- A song API. None is usable (see "Song source").
+
+## Changes from the first draft
+
+| Draft | Plan | Why |
+|---|---|---|
+| SVGuitar library (client JS) | Own `<ChordDiagram>` JSX component, server-rendered SVG | ~60 lines. No client dependency. Works without JS. |
+| Own text format (`Verse: G \| D`) | ChordPro subset | Standard format. Easy to parse. Many free songs already use it. |
+| Static PWA **or** Hono API | Hono on Workers, server-rendered HTML | One deploy. Pages are plain HTML, so they cache well for offline. |
+| Separate progress screen | Tick chords in the chord library. Song list filters on known chords | One less screen. Progress becomes useful, not only a record. |
+| Modal for chord diagram | Native `popover` attribute | No JS. Safari 17+ supports it. |
+| Metronome + auto-scroll + next chord | Metronome + auto-scroll only | See "Not in scope". |
+
+## Stack
+
+- **Hono** on Cloudflare Workers. `hono/jsx` for server-rendered pages.
+- **Workers Static Assets** for CSS, JS, icons, manifest, service worker.
+- **No database in v1.** Songs are `.cho` files in the repo, imported at build time. Add a song = commit + `wrangler deploy`.
+- **KV** (phase 4 only) if you want to add songs from your phone.
+- **localStorage** for known chords and done songs. One device, so no sync.
+- **Chord data:** `@tombatossals/chords-db` (MIT, check before ship). Copy only the ~30 open chords into `src/chords.ts` to keep the bundle small.
+- **Client JS:** `app.js` + `audio.js` (no build step, no framework, ~250 lines total). Metronome, auto-scroll, wake lock, localStorage, sound.
+- **Audio:** Web Audio Karplus-Strong synthesis (plucked string from a noise burst and a feedback delay). No sample files, so it works offline with zero download.
+
+## Song source
+
+No API works:
+- Ultimate Guitar, Chordify, Songsterr: no public API. Terms forbid scraping.
+- Hooktheory API: needs login. Gives progressions, not full songs.
+
+So we write the songs ourselves:
+- **Learner songs** (public domain): full lyrics with chords.
+- **Pop songs** (Ed Sheeran, Bruno Mars, others): chords, sections, capo, strum and a Listen link only. Chord progressions are fine to store. Lyrics are not. He plays along with the recording.
+- You check pop chord sheets by ear before they go live.
+
+## Routes
+
+| Route | Page |
+|---|---|
+| `GET /` | Song list |
+| `GET /songs/:slug` | Song view |
+| `GET /chords` | Chord library |
+| `GET /practice` | Metronome only (optional, phase 3) |
+
+All routes return full HTML. No JSON API in v1.
+
+## Song format (ChordPro subset)
+
+```
+{title: Amazing Grace}
+{artist: Traditional}
+{level: 1}
+{bpm: 80}
+{strum: D - D U - U D U}
+
+{verse}
+A[G]mazing [G7]grace, how [C]sweet the [G]sound
+That [G]saved a wretch like [D]me
+
+{chorus}
+...
+```
+
+Chords-only song (for copyrighted songs). One chord per bar:
+
+```
+{title: Some Modern Song}
+{artist: Some Artist}
+{level: 2}
+{capo: 1}
+{bpm: 95}
+{strum: D - D U - U D U}
+{listen: https://www.youtube.com/watch?v=...}
+
+{verse}
+| G | Em | C | D |
+
+{chorus}
+| C | G | D | D |
+```
+
+Parser output:
+
+```ts
+type Song = {
+  slug: string; title: string; artist?: string;
+  level: 1 | 2 | 3; bpm?: number; strum?: string;
+  capo: number; listen?: string; hasLyrics: boolean;
+  chords: string[];          // unique, in first-use order
+  sections: {
+    label: string;
+    lines: ({ segments: { chord?: string; text: string }[] } | { bars: string[] })[];
+  }[];
+};
+```
+
+Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen`, section tags, `[Chord]`, `| bar |` lines. Ignore other tags.
+
+## UI rules (for a kid)
+
+- Base font 20px. Titles and chord names bold, 2rem or more.
+- Buttons and tap targets min 56×56px. Play/Stop min 72px.
+- Few controls per screen. Big words, not small icons.
+- High contrast. Dark mode supported.
+- iPad first. Fluid type with `clamp()`. Works from 360px phone to desktop.
+
+## Screens
+
+### 1. Song list (`/`)
+- Two groups: "Learner songs" and "Pop songs".
+- Card for each song: title (large, bold), artist, level dots, chord chips, "Capo N" when set. Whole card is the tap target.
+- Chips he knows are green. Chips he does not know are grey.
+- Filter toggle: **"Songs I can play"** (all chords known). Default on when he knows 3+ chords.
+- Sort by level, then by number of unknown chords.
+- Layout: `.grid-inline` (cards collapse to one column on small screens).
+
+### 2. Song view (`/songs/:slug`)
+- Header: title, back link, BPM, strum pattern.
+- Body: sections with chord names above words. Large type (min 1.5rem). Layout: `.breakout`.
+- "Capo N" badge and "Listen" button at the top when set.
+- Bar-line songs show a grid of big chord boxes (4 per row) in place of lyric lines.
+- Each chord name is a `<button popovertarget="chord-G">`. Tap opens the large diagram and strums the chord.
+- In the large diagram: tap a string to hear it. Big "Strum" button under it.
+- Sticky bottom strip: diagrams for all chords in the song (`.inline` with horizontal scroll). Tap one to strum it.
+- Controls in strip: Play/Stop (metronome + auto-scroll), BPM −/+, scroll speed.
+- Wake lock on while playing so the screen stays on.
+
+### 3. Chord library (`/chords`)
+- Grid of diagrams, grouped: Easy (Em, C, G, D, A, E, Am, Dm), then the rest.
+- Tap "I know this" on a chord to tick it. Saved in localStorage.
+- Layout: `.grid-blocks-4` (2 per row on small screens).
+
+## Chord diagram component
+
+`src/components/ChordDiagram.tsx`. Input: `{ name, frets: number[6], fingers: number[6], barre?, baseFret }`.
+
+- 6 vertical lines (strings), 5 horizontal lines (frets).
+- Dot with finger number (1–4) inside.
+- `O` above open strings, `X` above muted strings.
+- Fret number at the side when `baseFret > 1`.
+- Sizes: small (strip) and large (popover). Same SVG, scaled with CSS.
+- `data-chord` and `data-frets` on the `<svg>`. In large size, a tall invisible `<rect data-string>` per string as a tap area.
+
+## Audio (`public/audio.js`)
+
+- One shared `AudioContext`, made on first tap (iOS needs a user gesture).
+- `navigator.audioSession.type = 'playback'` when present, so sound plays with the silent switch on.
+- Karplus-Strong: render a ~1.5s `AudioBuffer` per MIDI note, cache it.
+- Standard tuning MIDI 40 45 50 55 59 64. Note = open + fret + capo.
+- `pluck(midi)`: one note. `strum(frets, capo)`: non-muted strings low to high, 35ms apart.
+- Metronome uses the same context.
+
+## CSS
+
+Start from `styles.css` (css-layouts). Changes:
+
+- Remove demo `background-color` from `.header`, `.content`, `.sidebar`.
+- Remove `.grid-acb`, `.grid-sidebar` and its parts. Not used.
+- Keep: `stack-*`, `inline-*`, `.grid-inline`, `.grid-blocks-*`, `.breakout`.
+- Add `app.css` for: colours, type scale, buttons (min 56×56px touch target), cards, chord chips, sticky strip, popover style, `prefers-color-scheme: dark`.
+- Set `--content: min(60ch, ...)` in `.breakout` for wider lyric lines on iPad landscape.
+
+## Client JS (`public/app.js`)
+
+Keep `app.js` + `audio.js` under ~250 lines. `app.js` functions:
+
+- `known()` / `toggleKnown(chord)` — localStorage `known-chords` (string array).
+- Mark chips on song list. Apply "Songs I can play" filter (cards have `data-chords="G C D"`).
+- Metronome: Web Audio `OscillatorNode` click, scheduled ahead with `audioContext.currentTime`. Accent on beat 1.
+- Auto-scroll: `requestAnimationFrame`, pixels per second from a slider.
+- Wake lock: `navigator.wakeLock.request('screen')` on play. Release on stop.
+
+## PWA / offline
+
+- `manifest.webmanifest`: `display: standalone`, `orientation: any`, icons 192 and 512, plus `apple-touch-icon`.
+- `sw.js`: cache-first for assets. Network-first for HTML, fall back to cache. Pre-cache `/`, `/chords`, and all song URLs (list them in the SW at build, or fetch `/` and cache linked songs on install).
+
+## File structure
+
+```
+guitar/
+  src/
+    index.tsx           # Hono app + routes
+    chords.ts           # chord shapes (from chords-db)
+    songs.ts            # imports .cho files, parses, exports Song[]
+    parse.ts            # ChordPro subset parser
+    components/
+      Layout.tsx
+      ChordDiagram.tsx
+      SongCard.tsx
+  songs/*.cho
+  public/
+    styles.css  app.css  app.js  sw.js  manifest.webmanifest  icons/
+  wrangler.jsonc
+  package.json
+```
+
+Import `.cho` files as text with a wrangler `rules` entry (`type: "Text"`, `globs: ["**/*.cho"]`).
+
+## Seed songs
+
+**Learner songs** (public domain, full lyrics):
+- Level 1: Row Row Row Your Boat, Frère Jacques, Down in the Valley, Twinkle Twinkle, Oh When the Saints, Happy Birthday, Kumbaya
+- Level 2: Amazing Grace, Swing Low Sweet Chariot, Scarborough Fair
+- Level 3: House of the Rising Sun
+
+**Pop songs** (chords only, beginner versions with capo):
+- Ed Sheeran: Perfect, Thinking Out Loud, Photograph, Shape of You (simplified)
+- Bruno Mars: Count on Me, The Lazy Song, Just the Way You Are (simplified)
+- Others: Riptide, Three Little Birds, Horse with No Name, Wonderwall, I'm Yours, Stand By Me
+
+## Build phases
+
+1. **Chord library.** Hono app, Layout, ChordDiagram, `/chords`, "I know this" ticks. Deploy to Workers. *Done when:* page opens on iPad and shows 8 easy chords correctly.
+2. **Songs.** Parser, song list with chips and filter, song view with popovers and chord strip. *Done when:* 6 seed songs render and the filter works.
+3. **Practice.** Metronome, auto-scroll, wake lock. *Done when:* metronome stays in time for 5 min and the screen does not sleep.
+4. **Offline + optional edit.** Manifest, service worker, Home Screen icon. Optional: move songs to KV, add `/edit` form behind Hono `basicAuth` so you can add songs from your phone. *Done when:* app opens in airplane mode.
+
+## Open questions
+
+- Which songs is he learning now, and which chords does he know?
+- Phase 4 edit form: needed, or is commit + deploy fine?
