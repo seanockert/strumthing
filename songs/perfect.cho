@@ -1,0 +1,26 @@
+{title: Perfect}
+{artist: Ed Sheeran}
+{level: 1}
+{bpm: 63}
+{capo: 1}
+{strum: D - D U D U}
+{listen: https://www.youtube.com/watch?v=2Vv-BfVoq4g}
+
+# 6/8 time. One chord per bar.
+{intro}
+| G | Em | C | D |
+
+{verse}
+| G | Em | C | D |
+| G | Em | C | D |
+
+{chorus: Pre-Chorus}
+| Em | C | G | D |
+| Em | C | G | D |
+
+{chorus}
+| Em | C | G | D |
+| Em | C | G | G |
+
+{outro}
+| G | Em | C | D | G |

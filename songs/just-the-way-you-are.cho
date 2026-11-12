@@ -1,0 +1,22 @@
+{title: Just the Way You Are}
+{artist: Bruno Mars}
+{level: 2}
+{bpm: 109}
+{capo: 5}
+{strum: D - D U - U D U}
+{listen: https://www.youtube.com/watch?v=LjhCEhWiKXk}
+
+# Simplified: the same 3 chords loop for the full song.
+{intro}
+| C | C | Am | Am | F | F | C | C |
+
+{verse}
+| C | C | Am | Am | F | F | C | C |
+| C | C | Am | Am | F | F | C | C |
+
+{chorus}
+| C | C | Am | Am | F | F | C | C |
+| C | C | Am | Am | F | F | C | C |
+
+{outro}
+| C | Am | F | C |

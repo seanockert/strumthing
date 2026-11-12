@@ -1,0 +1,26 @@
+{title: Shape of You}
+{artist: Ed Sheeran}
+{level: 2}
+{bpm: 96}
+{capo: 4}
+{strum: D - - D - - D U}
+{listen: https://www.youtube.com/watch?v=JGwWNGJdvx8}
+
+# Simplified: the same 4 chords loop for the full song.
+{intro}
+| Am | Dm | F | G |
+
+{verse}
+| Am | Dm | F | G |
+| Am | Dm | F | G |
+
+{chorus: Pre-Chorus}
+| Am | Dm | F | G |
+| Am | Dm | F | G |
+
+{chorus}
+| Am | Dm | F | G |
+| Am | Dm | F | G |
+
+{outro}
+| Am | Dm | F | G | Am |
