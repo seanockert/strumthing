@@ -1,0 +1,233 @@
+/* Chord Book app styles. Layout classes are in styles.css. */
+
+:root {
+  --bg: #fff8ee;
+  --surface: #ffffff;
+  --text: #1f1a14;
+  --muted: #6b6157;
+  --line: #e6dccd;
+  --accent: #e8590c;
+  --accent-text: #ffffff;
+  --known: #2f9e44;
+  --known-bg: #d3f9d8;
+  --unknown-bg: #ece6dc;
+  --radius: 1rem;
+  --tap: 56px;
+  --shadow: 0 2px 0 var(--line);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1712;
+    --surface: #2a231c;
+    --text: #fbf5ec;
+    --muted: #b8ab9c;
+    --line: #42382e;
+    --accent: #ff8a3d;
+    --accent-text: #1c1712;
+    --known: #69db7c;
+    --known-bg: #1e3a24;
+    --unknown-bg: #3a3129;
+  }
+}
+
+/* Base: 20px on iPad and up, a bit smaller on phones */
+html {
+  font-size: clamp(17px, 1rem + 0.5vw, 20px);
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-weight: 500;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.5rem + 2.5vw, 3rem);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0;
+}
+
+.lead {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+a {
+  color: inherit;
+}
+
+/* Page frame */
+.main {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+  padding-block: var(--size-2x) var(--size-4x);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--size-half) max(1rem, env(safe-area-inset-left));
+  background: var(--bg);
+  border-bottom: 2px solid var(--line);
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--size-2x);
+  border-radius: 999px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.nav-link[aria-current='page'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Buttons: big, bold, easy to tap */
+.button,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--size-half);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--size-2x);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s;
+}
+
+/* Do not stretch buttons in stack layouts */
+[class^='stack'] > :is(.button, button),
+[class*=' stack'] > :is(.button, button) {
+  align-self: flex-start;
+}
+
+.button:active,
+button:active {
+  transform: scale(0.96);
+}
+
+.button-quiet {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.button-big {
+  min-height: 72px;
+  font-size: 1.5rem;
+}
+
+:focus-visible {
+  outline: 4px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Cards */
+.card {
+  display: block;
+  padding: var(--size-2x);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+  text-decoration: none;
+}
+
+/* Chord chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--unknown-bg);
+  font-weight: 800;
+}
+
+.chip.is-known {
+  background: var(--known-bg);
+  color: var(--known);
+}
+
+/* Badge (e.g. Capo 2) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Native popover */
+[popover] {
+  padding: var(--size-2x);
+  border: 0;
+  border-radius: calc(var(--radius) * 1.5);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
+}
+
+[popover]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
