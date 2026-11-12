@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chords, easyChords } from './chords';
 import app from './index';
 import { songs } from './songs';
+import { longestWord } from './pages/SongsPage';
 
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
@@ -60,6 +61,13 @@ describe('GET /', () => {
     expect(html).toContain('<section class="stack song-group learning-group" hidden="">');
     expect(html.indexOf('id="grid-learning"')).toBeLessThan(html.indexOf('id="grid-learner"'));
     expect(count(html, /class="song-item" data-home="grid-(learner|pop)"/g)).toBe(songs.length);
+  });
+
+  it('tells CSS the longest word of each title', async () => {
+    const html = await (await app.request('/')).text();
+    expect(html).toContain('<h3 class="song-title" style="--long: 10">Wonderwall</h3>');
+    expect(html).not.toContain('overflow-wrap: anywhere');
+    expect(longestWord('House of the Rising Sun')).toBe(6);
   });
 
   it('puts chords, level and capo on each card', async () => {
