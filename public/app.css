@@ -428,16 +428,19 @@ button.chord-name.is-picked {
   box-shadow: 0 0 0 0.12em var(--accent);
 }
 
-/* Chord panel. Portrait: diagram + tools above, chord names + Hide + Play below. */
+/* Chord panel. Portrait dock: one short band in 3 columns.
+   Left: diagram + Strum. Middle: chord names + Hide. Right: Play, speed, Hear the strum, pattern. */
 .chord-panel {
   position: sticky;
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(12rem, 15rem);
   grid-template-areas:
-    'card tools tools'
-    'names hide play';
+    'card names play'
+    'card names speed'
+    'card names hear'
+    'card hide strum';
   align-items: center;
   gap: var(--size-half) var(--size-base);
   padding: var(--size-half) var(--size-base) max(var(--size-half), env(safe-area-inset-bottom));
@@ -452,6 +455,7 @@ button.chord-name.is-picked {
 .panel-cards {
   grid-area: card;
   min-width: 0;
+  align-self: stretch;
 }
 
 .panel-card {
@@ -464,7 +468,7 @@ button.chord-name.is-picked {
 .panel-card .chord-lg {
   width: auto;
   max-width: 100%;
-  height: min(40dvh - 5rem, 24rem);
+  height: min(20dvh, 13rem);
 }
 
 .panel-card .button {
@@ -473,22 +477,22 @@ button.chord-name.is-picked {
 
 .panel-names {
   grid-area: names;
+  align-self: start;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--size-half);
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
 }
 
 .panel-name {
   flex: none;
-  min-height: 72px;
+  min-width: 72px;
+  min-height: 64px;
   padding-inline: var(--size-base);
   background: var(--surface);
   color: var(--text);
   box-shadow: inset 0 0 0 2px var(--line);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 900;
 }
 
@@ -500,6 +504,7 @@ button.chord-name.is-picked {
 
 .panel-hide {
   grid-area: hide;
+  justify-self: start;
   padding-inline: var(--size-base);
 }
 
@@ -507,50 +512,87 @@ button.chord-name.is-picked {
   grid-area: play;
 }
 
-.panel-tools {
-  grid-area: tools;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--size-half);
-  max-width: 50vw;
+/* Tools children join the panel grid */
+.panel-tools:not([hidden]) {
+  display: contents;
 }
 
 .panel-tools button {
   padding-inline: var(--size-base);
 }
 
-/* Phones: chord names get a full row. Smaller tool text so the diagram keeps room. */
-@media (max-width: 34rem) {
-  .chord-panel {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'card tools'
-      'names names'
-      'hide play';
-  }
-
-  .panel-card .chord-lg {
-    height: 25dvh;
-  }
-
-  .panel-tools :is(button, .strum) {
-    font-size: 1.25rem;
-  }
+.speed-control {
+  grid-area: speed;
 }
 
 .speed-control button {
   flex: 1;
 }
 
-.panel-tools .strum {
-  font-size: 1.75rem;
+.hear-button {
+  grid-area: hear;
 }
 
-/* Hide folds the diagram and tools. Portrait / narrow only. */
+/* No room in the panel: Slow / Normal is enough */
+.bpm-value {
+  display: none;
+}
+
+.panel-tools .strum {
+  grid-area: strum;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 0.2em;
+  font-size: 1.5rem;
+}
+
+/* Phones: diagram left, tools right, chord names below */
+@media (max-width: 34rem) {
+  .chord-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'card play'
+      'card speed'
+      'card hear'
+      'card strum'
+      'names hide';
+  }
+
+  .panel-card .chord-lg {
+    height: 20dvh;
+  }
+
+  .panel-names {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .panel-tools button {
+    font-size: 1.125rem;
+  }
+
+  .panel-tools .strum {
+    font-size: 1.25rem;
+  }
+}
+
+/* Hide folds the diagram and tools to one row. Portrait / narrow only. */
 @media (orientation: portrait), (max-width: 55.99rem) {
-  .is-folded :is(.panel-cards, .panel-tools) {
+  .chord-panel.is-folded {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'names hide play';
+  }
+
+  .is-folded :is(.panel-cards, .speed-control, .hear-button, .strum) {
     display: none;
+  }
+
+  .is-folded .panel-names {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    align-self: center;
   }
 }
 
@@ -594,24 +636,6 @@ button.chord-name.is-picked {
   }
 
   .panel-hide {
-    display: none;
-  }
-
-  /* Tools children join the panel grid */
-  .panel-tools:not([hidden]) {
-    display: contents;
-  }
-
-  .speed-control {
-    grid-area: speed;
-  }
-
-  .hear-button {
-    grid-area: hear;
-  }
-
-  /* No room: Slow / Normal is enough here */
-  .bpm-value {
     display: none;
   }
 
