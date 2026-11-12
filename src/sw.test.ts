@@ -18,7 +18,7 @@ describe('service worker', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-cache');
     const js = await res.text();
     for (const url of ['/', '/chords', ...songs.map((s) => `/songs/${s.slug}`)]) expect(js).toContain(`"${url}"`);
-    expect(js).toMatch(/const CACHE = "chord-book-[0-9a-z]+";/);
+    expect(js).toMatch(/const CACHE = "strumthing-[0-9a-z]+";/);
   });
 
   it('gets a new cache name when the page list changes', () => {

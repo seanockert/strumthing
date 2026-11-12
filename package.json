@@ -1,5 +1,5 @@
 {
-  "name": "chord-book",
+  "name": "strumthing",
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev --port 8790",
@@ -9,13 +9,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/seanockert/guitar.git"
+    "url": "git+https://github.com/seanockert/strumthing.git"
   },
   "type": "module",
   "bugs": {
-    "url": "https://github.com/seanockert/guitar/issues"
+    "url": "https://github.com/seanockert/strumthing/issues"
   },
-  "homepage": "https://github.com/seanockert/guitar#readme",
+  "homepage": "https://github.com/seanockert/strumthing#readme",
   "dependencies": {
     "hono": "^4.13.18"
   },
