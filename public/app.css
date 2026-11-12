@@ -831,9 +831,16 @@ button.is-tapped {
   display: none;
 }
 
+/* Title: never break inside a word. --long = letters in the longest word (server).
+   Font shrinks so that word fits next to the star (3rem). ~0.65em per bold letter. */
+.song-card {
+  container-type: inline-size;
+}
+
 .song-title {
-  font-size: clamp(1.5rem, 1.3rem + 0.75vw, 1.75rem);
-  overflow-wrap: anywhere;
+  font-size: max(1.1rem, min(clamp(1.5rem, 1.3rem + 0.75vw, 1.75rem), (100cqi - 3rem) / (var(--long, 8) * 0.65)));
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .song-artist {

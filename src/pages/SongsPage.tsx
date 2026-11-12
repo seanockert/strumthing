@@ -11,12 +11,17 @@ const LevelDots = ({ level }: { level: number }) => (
   </span>
 );
 
+// Letters in the longest word. CSS shrinks the title so this word fits on one line.
+export const longestWord = (title: string) => Math.max(...title.split(/\s+/).map((w) => w.length));
+
 // Whole card is one link. The star sits next to it (a button cannot be inside a link).
 // song-list.js moves starred items to the Learning grid (data-home = home grid).
 const SongCard = ({ song, home }: { song: Song; home: string }) => (
   <div class="song-item" data-home={home}>
     <a class="card song-card" href={`/songs/${song.slug}`} data-chords={song.chords.join(' ')} data-level={song.level}>
-      <h3 class="song-title">{song.title}</h3>
+      <h3 class="song-title" style={`--long: ${longestWord(song.title)}`}>
+        {song.title}
+      </h3>
       {song.artist && <p class="song-artist">{song.artist}</p>}
       <div class="inline-half inline-wrap">
         <LevelDots level={song.level} />

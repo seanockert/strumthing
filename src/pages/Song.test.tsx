@@ -15,6 +15,7 @@ describe('GET /songs/:slug', () => {
     expect(html).toContain('<h1>Amazing Grace</h1>');
     expect(html).toContain('<button type="button" class="star-toggle" data-star="amazing-grace" aria-pressed="false" aria-label="Star Amazing Grace" hidden="">');
     expect(html).toContain('href="/" class="button button-quiet back-link"');
+    expect(html).toContain('<script type="module" src="/back.js"></script>');
     // Song page has no global nav: the back link replaces it
     expect(html).not.toContain('class="nav ');
     expect(html).toContain('<main class="main-bare">');

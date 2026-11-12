@@ -12,6 +12,7 @@ export const ASSETS = [
   '/stars.js',
   '/store.js',
   '/pwa.js',
+  '/back.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/apple-touch-icon.png',

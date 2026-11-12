@@ -174,6 +174,7 @@ export const SongPage = ({ song }: { song: Song }) => {
       </div>
       <script src="/practice.js" defer></script>
       <script type="module" src="/stars.js"></script>
+      <script type="module" src="/back.js"></script>
     </Layout>
   );
 };
