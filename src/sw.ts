@@ -6,6 +6,7 @@
 export const ASSETS = [
   '/app.css',
   '/audio.js',
+  '/panel.js',
   '/practice.js',
   '/song-list.js',
   '/stars.js',

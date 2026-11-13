@@ -38,6 +38,7 @@ describe('parse', () => {
       artist: 'Traditional',
       level: 1,
       bpm: 80,
+      time: '4/4',
       strum: 'D - D U - U D U',
       capo: 0,
       chords: ['G', 'G7', 'C', 'D'],
@@ -75,6 +76,7 @@ describe('parse', () => {
       artist: 'Some Artist',
       level: 2,
       bpm: 95,
+      time: '4/4',
       strum: 'D - D U - U D U',
       capo: 1,
       listen: 'https://www.youtube.com/watch?v=abc',
@@ -171,6 +173,14 @@ describe('parse', () => {
   it('parses bpm as a number and leaves out bad bpm', () => {
     expect(parse('s', '{title: T}\n{bpm: 120}').bpm).toBe(120);
     expect(parse('s', '{title: T}\n{bpm: fast}')).not.toHaveProperty('bpm');
+  });
+
+  it('reads the time signature with default 4/4', () => {
+    expect(parse('s', '{title: T}\n{time: 3/4}').time).toBe('3/4');
+    expect(parse('s', '{title: T}\n{time: 6/8}').time).toBe('6/8');
+    expect(parse('s', '{title: T}').time).toBe('4/4');
+    expect(parse('s', '{title: T}\n{time: 5/4}').time).toBe('4/4');
+    expect(parse('s', '{title: T}\n{time: toString}').time).toBe('4/4');
   });
 
   it('leaves out optional fields when not set', () => {

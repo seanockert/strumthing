@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chords } from './chords';
-import type { Song } from './parse';
+import { barSlots, type Song } from './parse';
 import { getSong, learnerSongs, popSongs, songs } from './songs';
 
 const hasLyrics = (song: Song) =>
@@ -36,6 +36,12 @@ describe('songs', () => {
         expect(song.strum).toBeTruthy();
       });
 
+      // One slot per eighth note: the pattern fills exactly one bar.
+      it('has a strum pattern that fills one bar', () => {
+        expect(song.strum!.split(/\s+/)).toHaveLength(barSlots[song.time]);
+        expect(song.strum).toMatch(/^[DU-]( [DU-])*$/);
+      });
+
       it('has at least one section with chords', () => {
         expect(song.sections.length).toBeGreaterThan(0);
         expect(song.chords.length).toBeGreaterThan(0);
@@ -55,6 +61,15 @@ describe('songs', () => {
     ['waltzing-matilda', ['C', 'D', 'Em', 'G']],
   ])('%s uses the expected chords', (slug, expected) => {
     expect([...(getSong(slug)?.chords ?? [])].sort()).toEqual(expected);
+  });
+
+  it.each([
+    ['amazing-grace', '3/4'],
+    ['happy-birthday', '3/4'],
+    ['perfect', '6/8'],
+    ['jingle-bells', '4/4'],
+  ])('%s is in %s time', (slug, time) => {
+    expect(getSong(slug)?.time).toBe(time);
   });
 
   it('learner songs have lyrics', () => {

@@ -1,59 +1,49 @@
-// Song page: chord panel (select, hide), Play (metronome + auto-scroll + wake lock), strum preview.
-// Strum: one [data-slot] span per eighth note, data-stroke D, U or - (rest).
+// Song page: Play, Slow / Normal, strum preview, Chords / Click.
+// Play on a bar-line song: 1 bar of clicks, then each bar in order. The bar lights up, the panel
+// shows its chord, and the strum pattern plays it (Chords) or only the click plays (Click).
+// Play on a lyric song: metronome + auto-scroll.
+// Strum: one [data-slot] span per eighth note for one bar, data-stroke D, U or - (rest).
+// data-time: 4/4, 3/4 or 6/8. In 6/8, bpm counts dotted-quarter beats (3 eighths).
 (() => {
   const panel = document.querySelector('.chord-panel');
   const box = document.getElementById('practice-controls');
   if (!panel || !box) return;
-  const $ = (s) => panel.querySelector(s);
-  const cards = [...panel.querySelectorAll('[data-chord-card]')];
-  const play = $('[data-play]');
-  const hideBtn = $('[data-hide]');
-  box.hidden = play.hidden = hideBtn.hidden = false;
+  const play = panel.querySelector('[data-play]');
+  const hear = box.querySelector('[data-hear]');
+  box.hidden = play.hidden = false;
 
-  // Show the chord's card and press its panel name. audio.js strums it.
-  const pick = (key) => {
-    if (!cards.some((c) => c.dataset.chordCard === key)) return;
-    cards.forEach((c) => (c.hidden = c.dataset.chordCard !== key));
-    panel.querySelectorAll('.panel-name').forEach((b) => b.setAttribute('aria-pressed', b.dataset.strum === key));
-  };
-  // Lyric and bar chords flash once. Only the panel keeps a selection.
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-strum]');
-    if (!b) return;
-    pick(b.dataset.strum);
-    if (b.closest('.panel-name')) return;
-    b.classList.remove('is-tapped');
-    void b.offsetWidth; // restart the animation
-    b.classList.add('is-tapped');
-  });
-  document.addEventListener('animationend', (e) => e.target.classList?.remove('is-tapped'));
-  pick(cards[0]?.dataset.chordCard);
-
-  // Hide / Show the diagram and tools (portrait only). Saved.
-  const fold = (on) => {
-    panel.classList.toggle('is-folded', on);
-    hideBtn.textContent = on ? 'Show' : 'Hide';
-    hideBtn.setAttribute('aria-expanded', !on);
+  const slots = [...box.querySelectorAll('.strum [data-slot]')];
+  // [data-bar]: one bar box in song order. Its chords: 1, or 2 for a split bar.
+  const bars = [...document.querySelectorAll('[data-bar]')].map((el) => ({
+    el,
+    chords: [el, ...el.querySelectorAll('[data-strum]')].map((x) => x.dataset.strum).filter(Boolean),
+  }));
+  const base = Number(box.dataset.bpm) || 80;
+  const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2]; // per bar, per beat
+  const perBar = beats * eighths;
+  const SCROLL = 0.2; // auto-scroll px/s per bpm
+  const saved = (k) => {
     try {
-      localStorage.setItem('panel-folded', on ? '1' : '');
+      return localStorage.getItem(k);
     } catch {}
   };
-  hideBtn.addEventListener('click', () => fold(!panel.classList.contains('is-folded')));
-  fold(localStorage.getItem('panel-folded') === '1');
-
-  const hear = $('[data-hear]');
-  const slots = [...document.querySelectorAll('.strum [data-slot]')];
-  const base = Number(box.dataset.bpm) || 80;
-  const SCROLL = 0.2; // auto-scroll px/s per bpm
-  let speed = localStorage.getItem('speed') === 'normal' ? 'normal' : 'slow';
-  let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode;
+  const save = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  };
+  let speed = saved('speed') === 'normal' ? 'normal' : 'slow';
+  let sound = saved('sound') === 'click' ? 'click' : 'chords';
+  let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode, row;
   let pauseUntil = 0;
   const bpm = () => (speed === 'slow' ? Math.round(base * 0.7) : base);
+  const eighth = () => 60 / bpm() / eighths;
+  const playing = () => mode === 'beat' || mode === 'song';
   const at = (t, fn) => setTimeout(fn, Math.max(0, (t - ctx.currentTime) * 1000));
 
-  // Beep. Beat 1 is higher and louder. Flash Play on the beat.
+  // Beep on beat i. Beat 1 of the bar is higher and louder. Flash Play on the beat.
   const click = (t, i) => {
-    const accent = i % 4 === 0;
+    const accent = i % beats === 0;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.frequency.value = accent ? 1000 : 800;
@@ -63,23 +53,58 @@
     osc.start(t);
     osc.stop(t + 0.03);
     at(t, () => {
-      if (mode !== 'beat') return;
+      if (!playing()) return;
       play.classList.toggle('is-accent', accent);
       play.classList.add('is-beat');
       setTimeout(() => play.classList.remove('is-beat'), 120);
     });
   };
 
-  // One slot on the shown chord. U: top 4 strings, quieter.
-  const stroke = (t, i) => {
-    const el = slots[i % slots.length];
-    const svg = $('[data-chord-card]:not([hidden]) svg[data-frets]');
+  // Diagram of a chord, or of the shown chord when no key.
+  const svgFor = (key) =>
+    panel.querySelector(key ? `[data-chord-card="${CSS.escape(key)}"] svg[data-frets]` : '[data-chord-card]:not([hidden]) svg[data-frets]');
+
+  // One stroke. U: top 4 strings, quieter.
+  const stroke = (t, s, svg) => {
+    if (!svg || s === '-') return;
     const { strum, parseFrets } = window.chordAudio;
-    const frets = parseFrets(svg?.dataset.frets);
-    const s = el.dataset.stroke;
-    if (svg && s === 'D') strum(frets, svg.dataset.capo, { when: t });
-    if (svg && s === 'U') strum(frets.map((f, n) => (n < 2 ? null : f)), svg.dataset.capo, { up: true, gain: 0.6, when: t });
+    const frets = parseFrets(svg.dataset.frets);
+    if (s === 'D') strum(frets, svg.dataset.capo, { when: t });
+    if (s === 'U') strum(frets.map((f, n) => (n < 2 ? null : f)), svg.dataset.capo, { up: true, gain: 0.6, when: t });
+  };
+
+  // Strum preview: slot i on the shown chord.
+  const preview = (t, i) => {
+    const el = slots[i % slots.length];
+    stroke(t, el.dataset.stroke, svgFor());
     at(t, () => mode === 'strum' && slots.forEach((x) => x.classList.toggle('is-now', x === el)));
+  };
+
+  // Light bar b, show its chord, keep its row in view (not for 2s after a manual scroll).
+  const showBar = (b, key) => {
+    bars.forEach((x, n) => {
+      x.el.classList.toggle('is-now', n === b);
+      for (const c of x.el.children) c.classList.toggle('is-now', n === b && c.dataset.strum === key); // split bar
+    });
+    window.chordPanel?.pick(key);
+    const r = bars[b].el.closest('.bars');
+    if (r === row) return;
+    row = r;
+    if (performance.now() < pauseUntil) return;
+    scrollTo({ top: scrollY + r.getBoundingClientRect().top - innerHeight / 4, behavior: 'smooth' });
+  };
+
+  // Play-along: eighth-note step i. Bar -1 is the count-in.
+  const songStep = (t, i) => {
+    if (i % eighths === 0) click(t, i / eighths);
+    const b = Math.floor(i / perBar) - 1;
+    if (b < 0) return;
+    const k = i % perBar;
+    const { chords } = bars[b];
+    const part = (n) => Math.floor((n * chords.length) / perBar);
+    const key = chords[part(k)];
+    if (sound === 'chords' && slots.length) stroke(t, slots[k % slots.length].dataset.stroke, svgFor(key));
+    if (k === 0 || part(k) !== part(k - 1)) at(t, () => mode === 'song' && showBar(b, key));
   };
 
   // Every 25 ms, queue the steps for the next 100 ms
@@ -92,7 +117,7 @@
     }
   };
 
-  // Pause 2s after a manual scroll. Stop at page end.
+  // Lyric songs: pause 2s after a manual scroll. Stop at page end.
   const scroll = (now) => {
     const dt = last ? (now - last) / 1000 : 0;
     last = now;
@@ -104,7 +129,8 @@
     }
     raf = requestAnimationFrame(scroll);
   };
-  const hold = () => (pauseUntil = performance.now() + 2000);
+  // Taps on the panel are not scrolls
+  const hold = (e) => panel.contains(e.target) || (pauseUntil = performance.now() + 2000);
   addEventListener('touchstart', hold, { passive: true });
   addEventListener('wheel', hold, { passive: true });
 
@@ -112,13 +138,14 @@
   const wake = () => navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {});
 
   const show = () => {
-    play.textContent = mode === 'beat' ? 'Stop' : 'Play';
-    play.setAttribute('aria-pressed', mode === 'beat');
+    play.textContent = playing() ? 'Stop' : 'Play';
+    play.setAttribute('aria-pressed', playing());
     hear?.setAttribute('aria-pressed', mode === 'strum');
     box.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.speed === speed));
+    box.querySelectorAll('[data-sound]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sound === sound));
   };
 
-  // mode: 'beat' (Play) or 'strum' (strum preview). One at a time.
+  // mode: 'song' (Play, bar-line song), 'beat' (Play, lyric song) or 'strum' (strum preview). One at a time.
   const start = (m) => {
     stop();
     ctx = window.chordAudio?.context;
@@ -126,18 +153,23 @@
     bus = ctx.createGain();
     bus.connect(ctx.destination);
     mode = m;
-    job = m === 'beat' ? { len: () => 60 / bpm(), fire: click } : { len: () => 30 / bpm(), fire: stroke, count: slots.length * 2 };
+    job = {
+      beat: { len: () => 60 / bpm(), fire: click },
+      strum: { len: eighth, fire: preview, count: slots.length * 2 },
+      song: { len: eighth, fire: songStep, count: perBar * (bars.length + 1) },
+    }[m];
     next = ctx.currentTime + 0.05;
     step = 0;
     tick();
     timer = setInterval(tick, 25);
-    if (m === 'beat') (last = 0), (raf = requestAnimationFrame(scroll)), wake();
+    if (m !== 'strum') wake();
+    if (m === 'beat') (last = 0), (raf = requestAnimationFrame(scroll));
     show();
   };
 
   function stop() {
     if (!mode) return;
-    mode = null;
+    mode = row = null;
     clearInterval(timer);
     bus.disconnect(); // cut clicks that are already queued
     cancelAnimationFrame(raf);
@@ -145,21 +177,21 @@
     lock = null;
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
+    bars.forEach((x) => [x.el, ...x.el.children].forEach((c) => c.classList.remove('is-now')));
     show();
   }
 
-  play.addEventListener('click', () => (mode === 'beat' ? stop() : start('beat')));
+  play.addEventListener('click', () => (playing() ? stop() : start(bars.length ? 'song' : 'beat')));
   hear?.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
-  box.querySelectorAll('[data-speed]').forEach((b) =>
-    b.addEventListener('click', () => {
-      speed = b.dataset.speed;
-      try {
-        localStorage.setItem('speed', speed);
-      } catch {}
-      show(); // a running mode reads bpm() each step
-    }),
-  );
-  document.addEventListener('visibilitychange', () => mode === 'beat' && !document.hidden && wake());
+  // A running mode reads speed and sound each step
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed], [data-sound]');
+    if (!b) return;
+    if (b.dataset.speed) save('speed', (speed = b.dataset.speed));
+    if (b.dataset.sound) save('sound', (sound = b.dataset.sound));
+    show();
+  });
+  document.addEventListener('visibilitychange', () => playing() && !document.hidden && wake());
   addEventListener('pagehide', stop);
   show();
 })();

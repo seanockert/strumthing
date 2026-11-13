@@ -198,6 +198,7 @@ button:active {
 /* Picked item: tint + ring. Quieter than the main action (Play). */
 .panel-name[aria-pressed='true'],
 .speed-control [aria-pressed='true'],
+.sound-control [aria-pressed='true'],
 .strum[aria-pressed='true'] {
   background: var(--selected-bg);
   color: var(--text);
@@ -523,6 +524,14 @@ button.is-tapped {
   box-shadow: 0 -2px 0 var(--line);
 }
 
+/* Bar-line songs: Chords / Click goes under Play */
+.chord-panel:has(.sound-control) {
+  grid-template-areas:
+    'card names names'
+    'card play speed'
+    'hide sound strum';
+}
+
 .panel-cards {
   grid-area: card;
   min-width: 0;
@@ -603,25 +612,30 @@ button.is-tapped {
   padding-inline: var(--size-base);
 }
 
-/* Slow / Normal: one segmented pair */
+/* Slow / Normal and Chords / Click: segmented pairs */
 .speed-control {
   grid-area: speed;
   display: flex;
 }
 
-.speed-control button {
+.sound-control {
+  grid-area: sound;
+  display: flex;
+}
+
+:is(.speed-control, .sound-control) button {
   flex: 1;
   min-height: 72px;
   font-size: 1.5rem;
   font-weight: 900;
 }
 
-.speed-control button:first-child {
+:is(.speed-control, .sound-control) button:first-child {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
 
-.speed-control button:last-child {
+:is(.speed-control, .sound-control) button:last-child {
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
@@ -638,6 +652,15 @@ button.is-tapped {
     grid-template-areas:
       'card play play'
       'card speed speed'
+      'card strum strum'
+      'names names hide';
+  }
+
+  .chord-panel:has(.sound-control) {
+    grid-template-areas:
+      'card play play'
+      'card speed speed'
+      'card sound sound'
       'card strum strum'
       'names names hide';
   }
@@ -676,7 +699,7 @@ button.is-tapped {
     grid-template-areas: 'names hide play';
   }
 
-  .is-folded :is(.panel-cards, .speed-control, .strum) {
+  .is-folded :is(.panel-cards, .speed-control, .sound-control, .strum) {
     display: none;
   }
 
@@ -706,6 +729,10 @@ button.is-tapped {
     gap: var(--size-base);
     padding: var(--size-base) max(var(--size-base), env(safe-area-inset-right)) var(--size-base) var(--size-base);
     box-shadow: -2px 0 0 var(--line);
+  }
+
+  .chord-panel:has(.sound-control) {
+    grid-template-areas: 'card card' 'names names' 'play play' 'speed sound' 'strum strum';
   }
 
   .panel-cards,
@@ -768,6 +795,14 @@ button.is-tapped {
 .strum .is-now {
   background: var(--primary);
   color: var(--primary-text);
+}
+
+/* Play-along: the bar, or the chord in a split bar, that plays now */
+.bar.is-now:not(.bar-split),
+.bar-chord.is-now {
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: var(--shadow);
 }
 
 /* Chord library: 4 per row, 3 on iPad portrait, 2 on phones */

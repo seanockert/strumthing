@@ -2,12 +2,12 @@ import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import type { Line, Segment, Song } from '../parse';
+import type { Line, Segment, Song, Time } from '../parse';
 import { longestWord } from './SongsPage';
 
-// Tap: strum (audio.js) and select in the panel (practice.js).
-const ChordButton = ({ name, class: cls }: { name: string; class: string }) => (
-  <button type="button" class={cls} data-strum={name}>
+// Tap: strum (audio.js) and select in the panel (panel.js).
+const ChordButton = ({ name, class: cls, bar }: { name: string; class: string; bar?: number }) => (
+  <button type="button" class={cls} data-strum={name} data-bar={bar}>
     {name}
   </button>
 );
@@ -27,11 +27,12 @@ const Seg = ({ seg }: { seg: Segment }) => {
   );
 };
 
-const Bar = ({ bar }: { bar: string }) => {
+// data-bar: index in song order, for play-along (practice.js).
+const Bar = ({ bar, index }: { bar: string; index: number }) => {
   const names = bar.split(' ');
-  if (names.length === 1) return <ChordButton name={names[0]} class="bar" />;
+  if (names.length === 1) return <ChordButton name={names[0]} class="bar" bar={index} />;
   return (
-    <div class="bar bar-split">
+    <div class="bar bar-split" data-bar={index}>
       {names.map((n) => (
         <ChordButton name={n} class="bar-chord" />
       ))}
@@ -39,12 +40,13 @@ const Bar = ({ bar }: { bar: string }) => {
   );
 };
 
-const SongLine = ({ line }: { line: Line }) =>
+// first: song-order index of the line's first bar.
+const SongLine = ({ line, first }: { line: Line; first: number }) =>
   'bars' in line ? (
     // --len: longest chord name. CSS shrinks the row so it fits.
     <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
-      {line.bars.map((b) => (
-        <Bar bar={b} />
+      {line.bars.map((b, i) => (
+        <Bar bar={b} index={first + i} />
       ))}
     </div>
   ) : (
@@ -88,12 +90,14 @@ const Strum = ({ pattern }: { pattern: string }) => (
 );
 
 // Hidden until practice.js runs. Play is outside panel-tools so the grid can place it.
-export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) => (
+// bars: bar-line song. Play is play-along, with a Chords / Click choice.
+type PracticeProps = { bpm?: number; time?: Time; strum?: string; bars?: boolean };
+export const Practice = ({ bpm = 80, time = '4/4', strum, bars = false }: PracticeProps) => (
   <>
     <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
       Play
     </button>
-    <div class="panel-tools" id="practice-controls" data-bpm={bpm} hidden>
+    <div class="panel-tools" id="practice-controls" data-bpm={bpm} data-time={time} hidden>
       <div class="speed-control" role="group" aria-label="Speed">
         <button type="button" data-speed="slow" aria-pressed="true">
           Slow
@@ -102,6 +106,16 @@ export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) 
           Normal
         </button>
       </div>
+      {bars && (
+        <div class="sound-control" role="group" aria-label="Play-along sound">
+          <button type="button" data-sound="chords" aria-pressed="true">
+            Chords
+          </button>
+          <button type="button" data-sound="click" aria-pressed="false">
+            Click
+          </button>
+        </div>
+      )}
       {strum && <Strum pattern={strum} />}
     </div>
   </>
@@ -109,7 +123,7 @@ export const Practice = ({ bpm = 80, strum }: { bpm?: number; strum?: string }) 
 
 // Selected chord diagram, song chord names, practice controls.
 // Right side in landscape, docked at the bottom in portrait.
-const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
+const ChordPanel = ({ song, list, bars }: { song: Song; list: string[]; bars: boolean }) => (
   <aside class="chord-panel" aria-label="Chords">
     <div class="panel-cards">
       {list.map((k, i) => (
@@ -128,12 +142,21 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
     <button type="button" class="panel-hide" data-hide="" aria-expanded="true" hidden>
       Hide
     </button>
-    <Practice bpm={song.bpm} strum={song.strum} />
+    <Practice bpm={song.bpm} time={song.time} strum={song.strum} bars={bars} />
   </aside>
 );
 
 export const SongPage = ({ song }: { song: Song }) => {
   const list = song.chords.filter((k) => chords[k]);
+  // Song-order index of each line's first bar
+  let count = 0;
+  const first = new Map<Line, number>();
+  for (const s of song.sections) {
+    for (const l of s.lines) {
+      first.set(l, count);
+      if ('bars' in l) count += l.bars.length;
+    }
+  }
   return (
     <Layout title={song.title} bare>
       <div class="song-page">
@@ -161,13 +184,14 @@ export const SongPage = ({ song }: { song: Song }) => {
             <section class="song-section stack">
               {s.label && <h2 class="section-label">{s.label}</h2>}
               {s.lines.map((l) => (
-                <SongLine line={l} />
+                <SongLine line={l} first={first.get(l)!} />
               ))}
             </section>
           ))}
         </article>
-        <ChordPanel song={song} list={list} />
+        <ChordPanel song={song} list={list} bars={count > 0} />
       </div>
+      <script src="/panel.js" defer></script>
       <script src="/practice.js" defer></script>
       <script type="module" src="/stars.js"></script>
       <script type="module" src="/back.js"></script>

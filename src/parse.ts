@@ -3,13 +3,18 @@
 export type Segment = { chord?: string; text: string };
 export type Line = { segments: Segment[] } | { bars: string[] };
 export type Section = { label: string; lines: Line[] };
+export type Time = '4/4' | '3/4' | '6/8';
+
+// Eighth-note strum slots in one bar.
+export const barSlots: Record<Time, number> = { '4/4': 8, '3/4': 6, '6/8': 6 };
 
 export type Song = {
   slug: string;
   title: string;
   artist?: string;
   level: 1 | 2 | 3;
-  bpm?: number;
+  bpm?: number; // 6/8: dotted-quarter beats
+  time: Time;
   strum?: string;
   capo: number;
   listen?: string;
@@ -90,6 +95,7 @@ export function parse(slug: string, text: string): Song {
   const level = Number.parseInt(meta.level, 10);
   const capo = Number.parseInt(meta.capo, 10);
   const bpm = Number.parseFloat(meta.bpm);
+  const time = (Object.hasOwn(barSlots, meta.time ?? '') ? meta.time : '4/4') as Time;
   const kept = sections.filter((s) => s.lines.length > 0);
 
   return {
@@ -98,6 +104,7 @@ export function parse(slug: string, text: string): Song {
     ...(meta.artist && { artist: meta.artist }),
     level: (Number.isNaN(level) ? 1 : clamp(level, 1, 3)) as 1 | 2 | 3,
     ...(Number.isFinite(bpm) && bpm > 0 && { bpm }),
+    time,
     ...(meta.strum && { strum: meta.strum }),
     capo: Number.isNaN(capo) ? 0 : clamp(capo, 0, 7),
     ...(meta.listen && { listen: meta.listen }),

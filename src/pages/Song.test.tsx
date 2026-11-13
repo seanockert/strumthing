@@ -56,7 +56,7 @@ describe('GET /songs/:slug', () => {
     expect(html).toContain('Capo 1');
     expect(html).toContain('data-capo="1"');
     expect(html).toMatch(/href="https:\/\/www\.youtube\.com\/[^"]+" class="button icon-button" target="_blank" rel="noopener" aria-label="Listen"/);
-    expect(html).toContain('<button type="button" class="bar" data-strum="Em">Em</button>');
+    expect(html).toContain('<button type="button" class="bar" data-strum="Em" data-bar="1">Em</button>');
     expect(html).not.toContain('class="seg"');
     expect(html).not.toContain('class="lyric-line"');
   });
@@ -66,9 +66,17 @@ describe('GET /songs/:slug', () => {
     expect(html).toContain('<div class="bars" style="--len: 9">');
   });
 
+  it('numbers every bar in song order for play-along', async () => {
+    const { html } = await get('/songs/stand-by-me');
+    const nums = [...html.matchAll(/data-bar="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(nums).toEqual(nums.map((_, i) => i));
+    // 8 + 16 + 16 + 7 bars
+    expect(nums).toHaveLength(47);
+  });
+
   it('renders two-chord bars as two buttons', async () => {
     const { html } = await get('/songs/wonderwall');
-    expect(html).toContain('class="bar bar-split"');
+    expect(html).toContain('<div class="bar bar-split" data-bar="0">');
     expect(html).toContain('<button type="button" class="bar-chord" data-strum="Em7">Em7</button>');
   });
 
@@ -82,14 +90,17 @@ describe('GET /songs/:slug', () => {
 describe('practice controls', () => {
   it('renders hidden controls with Play, Slow / Normal and Hear the strum', async () => {
     const { html } = await get('/songs/amazing-grace');
-    expect(html).toContain('<div class="panel-tools" id="practice-controls" data-bpm="80" hidden="">');
+    expect(html).toContain('<div class="panel-tools" id="practice-controls" data-bpm="80" data-time="3/4" hidden="">');
     expect(html).toContain('data-play="" aria-pressed="false" hidden="">Play</button>');
     expect(html).toContain('data-speed="slow" aria-pressed="true">Slow</button>');
     expect(html).toContain('data-speed="normal" aria-pressed="false">Normal</button>');
     // The strum pattern is the Hear button
     expect(html).toContain('<button type="button" class="strum" data-hear="" aria-pressed="false" aria-label="Hear the strum: D rest D U D U">');
     expect(count(html, /data-speed=/g)).toBe(2);
-    expect(html).toContain('<script src="/practice.js" defer=""></script>');
+    expect(html).toContain('<script src="/panel.js" defer=""></script><script src="/practice.js" defer=""></script>');
+    // Lyric song: no bars, no Chords / Click
+    expect(html).not.toContain('data-bar=');
+    expect(html).not.toContain('sound-control');
   });
 
   it('renders one slot span per strum token', async () => {
@@ -102,15 +113,23 @@ describe('practice controls', () => {
     expect(html).toContain('transform="rotate(180 12 16)"');
   });
 
+  it('renders Chords / Click on a bar-line song', async () => {
+    const { html } = await get('/songs/perfect');
+    expect(html).toContain('<div class="sound-control" role="group" aria-label="Play-along sound">');
+    expect(html).toContain('data-sound="chords" aria-pressed="true">Chords</button>');
+    expect(html).toContain('data-sound="click" aria-pressed="false">Click</button>');
+  });
+
   it('uses a different song bpm', async () => {
     const { html } = await get('/songs/perfect');
-    const bpm = Number(html.match(/data-bpm="(\d+)" hidden=""/)![1]);
+    const bpm = Number(html.match(/data-bpm="(\d+)"/)![1]);
     expect(bpm).not.toBe(80);
+    expect(html).toContain('data-time="6/8"');
   });
 
   it('starts at 80 when the song has no bpm, with no strum button when no strum', () => {
     const html = String(<Practice />);
-    expect(html).toContain('data-bpm="80"');
+    expect(html).toContain('data-bpm="80" data-time="4/4"');
     expect(html).not.toContain('data-hear');
   });
 });

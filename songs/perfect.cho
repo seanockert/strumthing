@@ -3,10 +3,11 @@
 {level: 1}
 {bpm: 63}
 {capo: 1}
+{time: 6/8}
 {strum: D - D U D U}
 {listen: https://www.youtube.com/watch?v=2Vv-BfVoq4g}
 
-# 6/8 time. One chord per bar.
+# One chord per bar.
 {intro}
 | G | Em | C | D |
 
