@@ -19,6 +19,7 @@
   const voices = []; // ringing note on each string: { src, vol }
   let ctx, out;
   let held = []; // plays asked for before the context runs: { fn, at }
+  let warm = 0; // context time when the output is ready. iOS needs ~0.15s after start to switch it on.
 
   // MIDI note for a string, or null when muted.
   const noteFor = (s, fret, capo = 0) => {
@@ -34,9 +35,11 @@
       // Play with the iPad silent switch on.
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      // iOS starts the context only after a touchend or click. Play what came in the last second.
+      warm = 0.15; // it can start running at once, with no state change
+      // iOS starts the context only after a pointerup, touchend or click. Play what came in the last second.
       ctx.onstatechange = () => {
         if (ctx.state !== 'running') return;
+        warm = ctx.currentTime + 0.15;
         const now = performance.now();
         held.splice(0).forEach((h) => now - h.at < 1000 && h.fn());
       };
@@ -72,7 +75,7 @@
     else held.push({ fn, at: performance.now() });
   };
 
-  // iOS unlock: start the context in a touchend or click and play a silent sample.
+  // iOS unlock: start the context in a pointerup, touchend or click and play a silent sample.
   const unlock = () => {
     ensure();
     const src = ctx.createBufferSource();
@@ -80,12 +83,11 @@
     src.connect(ctx.destination);
     src.start();
     if (ctx.state === 'running') {
-      removeEventListener('touchend', unlock, true);
-      removeEventListener('click', unlock, true);
+      for (const e of UNLOCK) removeEventListener(e, unlock, true);
     }
   };
-  addEventListener('touchend', unlock, true);
-  addEventListener('click', unlock, true);
+  const UNLOCK = ['pointerup', 'touchend', 'click']; // events iOS lets start audio
+  for (const e of UNLOCK) addEventListener(e, unlock, true);
 
   // Render one plucked note into a buffer.
   function render(midi) {
@@ -121,7 +123,7 @@
   function pluck(midi, when = 0, gain = 1, s = null) {
     if (!ctx || ctx.state !== 'running') return ready(() => pluck(midi, when, gain, s));
     if (!cache.has(midi)) cache.set(midi, Array.from({ length: VARIANTS }, () => render(midi)));
-    const t = Math.max(when, ctx.currentTime);
+    const t = Math.max(when, ctx.currentTime, warm);
     const old = s != null && voices[s];
     if (old) {
       old.vol.gain.setTargetAtTime(0, t, 0.012);
@@ -143,7 +145,7 @@
   // frets: low to high, null or 'x' = muted. up = play high to low.
   function strum(frets, capo = 0, { up = false, gain = 1, when = 0 } = {}) {
     if (!ctx || ctx.state !== 'running') return ready(() => strum(frets, capo, { up, gain, when }));
-    const start = Math.max(when, ctx.currentTime + 0.01);
+    const start = Math.max(when, ctx.currentTime + 0.01, warm);
     const notes = frets.map((f, s) => [noteFor(s, f, capo), s]).filter(([n]) => n != null);
     if (up) notes.reverse();
     // A hand is not exact: vary each string's time and level a little.
