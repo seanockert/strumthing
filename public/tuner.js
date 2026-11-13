@@ -10,7 +10,9 @@ const strings = [...document.querySelectorAll('[data-tune-string]')];
 const LETTERS = ['E', 'A', 'D', 'G', 'B', 'E'];
 const IN_TUNE = 5; // cents
 const HOLD = 1000; // ms to keep the last reading after the sound stops
-let ctx, stream, src, analyser, buf, timer;
+const GATE = 0.002; // RMS. Quieter is not a note. Low: auto gain is off, and the guitar can be at arm's length.
+const DEAD = 2000; // ms of pure silence (all zeros) after Start = the microphone sends nothing
+let ctx, stream, src, analyser, sink, buf, timer, started;
 let recent = [];
 let heard = 0;
 start.hidden = false;
@@ -31,10 +33,15 @@ const show = (r) => {
 
 // 20 times a second. Quiet input is not a note.
 const listen = () => {
+  // iOS can stop the context when the audio session changes. Start it again.
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   analyser.getFloatTimeDomainData(buf);
   let rms = 0;
   for (const x of buf) rms += x * x;
-  const f = Math.sqrt(rms / buf.length) > 0.01 ? detect(buf, ctx.sampleRate) : null;
+  rms = Math.sqrt(rms / buf.length);
+  if (rms > 0) started = 0;
+  else if (started && performance.now() - started > DEAD) return say('No sound from the microphone. Tap Stop, then Start.');
+  const f = rms > GATE ? detect(buf, ctx.sampleRate) : null;
   if (f) {
     recent = [...recent.slice(-4), f];
     heard = performance.now();
@@ -61,11 +68,17 @@ async function on() {
     return say('The tuner needs the microphone. Tap Start and choose Allow. No question? Open Settings > Safari > Microphone.');
   }
   start.disabled = false;
+  // The session change can stop the context (iOS). Start it again after the await.
+  await ctx.resume().catch(() => {});
   src = ctx.createMediaStreamSource(stream);
   analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
   buf = new Float32Array(analyser.fftSize);
-  src.connect(analyser);
+  // WebKit only runs nodes that lead to the speakers. A muted gain keeps the analyser running, with no echo.
+  sink = ctx.createGain();
+  sink.gain.value = 0;
+  src.connect(analyser).connect(sink).connect(ctx.destination);
+  started = performance.now();
   timer = setInterval(listen, 50);
   start.textContent = 'Stop';
   start.setAttribute('aria-pressed', 'true');
@@ -76,7 +89,8 @@ function off() {
   clearInterval(timer);
   stream?.getTracks().forEach((t) => t.stop());
   src?.disconnect();
-  stream = src = null;
+  sink?.disconnect();
+  stream = src = sink = null;
   recent = [];
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   start.textContent = 'Start';
