@@ -13,8 +13,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 
 - Accounts and login (except one password for the edit form, phase 4).
 - Tabs (fret-by-fret notation). Chords only.
-- Mic feedback, games, video lessons. Use JustinGuitar for lessons.
-- "Next chord" highlight in time with the beat. It needs timing data for each song. Too much work for small value.
+- Mic feedback on his playing (the tuner is the only mic use), games, video lessons. Use JustinGuitar for lessons.
 - Copyrighted lyrics. Modern songs get chords and sections only.
 - Left-handed diagrams.
 - A song API. None is usable (see "Song source").
@@ -84,8 +83,8 @@ That [G]saved a wretch like [D]me
 `time`: 4/4 (default), 3/4 or 6/8. In 6/8, `bpm` counts dotted-quarter beats.
 `strum`: one token per eighth note for one bar (8 for 4/4, 6 for 3/4 and 6/8). D = down, U = up, - = rest.
 
-Bar lines in a lyric section give its bar timing for play-along. The page does not show them.
-Their chord order must match the lyric chords (a run of one chord counts once).
+In a lyric section, a bar line gives the bars of the lyric line below it, for play-along. The page does not show it.
+Every lyric line has one. Its chord order must match the line's chords (a chord held from the line before is not a new chord).
 
 Chords-only song (for copyrighted songs). One chord per bar:
 

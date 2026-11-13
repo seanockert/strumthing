@@ -370,22 +370,6 @@ button:active {
   line-height: 1;
 }
 
-.strum-play {
-  width: 0.8em;
-  height: 0.8em;
-  margin-inline-end: 0.3em;
-  fill: var(--primary);
-}
-
-.strum .icon-stop,
-.strum[aria-pressed='true'] .icon-play {
-  display: none;
-}
-
-.strum[aria-pressed='true'] .icon-stop {
-  display: inline;
-}
-
 .strum > span {
   display: inline-flex;
   padding: 0.1em 0.15em;
@@ -505,14 +489,14 @@ button.is-tapped {
   }
 }
 
-/* Chord panel. Portrait dock: one short band in 3 columns.
-   Left: diagram + Strum. Middle: chord names + Hide. Right: Play, speed, Hear the strum, pattern. */
+/* Chord panel. Portrait dock: one short band.
+   Left: diagram, Hide. Right: chord names, then Play + icon pairs, then the strum pattern. */
 .chord-panel {
   position: sticky;
   bottom: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'card names names'
     'card play speed'
@@ -524,12 +508,13 @@ button.is-tapped {
   box-shadow: 0 -2px 0 var(--line);
 }
 
-/* Bar-line songs: Chords / Click goes under Play */
+/* Songs with bar timing: Chords / Click goes next to the speed pair */
 .chord-panel:has(.sound-control) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
-    'card names names'
-    'card play speed'
-    'hide sound strum';
+    'card names names names'
+    'card play speed sound'
+    'hide strum strum strum';
 }
 
 .panel-cards {
@@ -612,7 +597,7 @@ button.is-tapped {
   padding-inline: var(--size-base);
 }
 
-/* Slow / Normal and Chords / Click: segmented pairs */
+/* Slow / Normal and Chords / Click: segmented pairs of icon buttons */
 .speed-control {
   grid-area: speed;
   display: flex;
@@ -624,10 +609,16 @@ button.is-tapped {
 }
 
 :is(.speed-control, .sound-control) button {
-  flex: 1;
+  flex: none;
+  width: 72px;
   min-height: 72px;
-  font-size: 1.5rem;
-  font-weight: 900;
+  padding: 0;
+}
+
+:is(.speed-control, .sound-control) svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: currentColor;
 }
 
 :is(.speed-control, .sound-control) button:first-child {
@@ -648,7 +639,7 @@ button.is-tapped {
 /* Phones: diagram left, tools right, chord names below */
 @media (max-width: 34rem) {
   .chord-panel {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       'card play play'
       'card speed speed'
@@ -657,16 +648,42 @@ button.is-tapped {
   }
 
   .chord-panel:has(.sound-control) {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       'card play play'
-      'card speed speed'
-      'card sound sound'
+      'card speed sound'
       'card strum strum'
       'names names hide';
   }
 
   .panel-card .chord-lg {
-    height: 20dvh;
+    height: min(15dvh, 9rem);
+  }
+
+  .panel-name .chord-sm {
+    width: 3.25rem;
+  }
+
+  .panel-hide {
+    justify-self: end;
+  }
+
+  /* Rows at the 56px tap minimum */
+  .play-button,
+  .panel-tools .strum {
+    min-height: var(--tap);
+  }
+
+  /* Icon pairs fill their column */
+  :is(.speed-control, .sound-control) button {
+    flex: 1;
+    width: auto;
+    min-height: var(--tap);
+  }
+
+  :is(.speed-control, .sound-control) svg {
+    width: 2rem;
+    height: 2rem;
   }
 
   .panel-names {
@@ -732,7 +749,14 @@ button.is-tapped {
   }
 
   .chord-panel:has(.sound-control) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: 'card card' 'names names' 'play play' 'speed sound' 'strum strum';
+  }
+
+  /* Icon pairs fill their column */
+  :is(.speed-control, .sound-control) button {
+    flex: 1;
+    width: auto;
   }
 
   .panel-cards,
@@ -806,10 +830,14 @@ button.chord-name.is-now {
   box-shadow: var(--shadow);
 }
 
-.lyric-line.is-now {
-  border-radius: var(--radius);
-  background: var(--selected-bg);
-  box-shadow: 0 0 0 var(--size-half) var(--selected-bg);
+/* While Play runs (practice.js sets .is-playing on html), other lines fade.
+   Colour only: the text does not move or wrap again. */
+.lyric-line {
+  transition: color 0.2s;
+}
+
+.is-playing .lyric-line:not(.is-now) {
+  color: var(--muted);
 }
 
 /* Chord library: 4 per row, 3 on iPad portrait, 2 on phones */
@@ -951,4 +979,115 @@ button.chord-name.is-now {
 
 .star-toggle[aria-pressed='true'] svg {
   fill: currentColor;
+}
+
+/* Tuner. --cents (-50 to 50) moves the needle. The middle band is in tune (±5 cents). */
+.tuner {
+  align-items: center;
+  gap: var(--size-2x);
+  text-align: center;
+}
+
+.tuner-note {
+  font-size: clamp(5rem, 3rem + 10vw, 9rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tuner-meter {
+  position: relative;
+  width: min(100%, 32rem);
+  height: 3.5rem;
+  border-radius: 999px;
+  background: var(--chip-bg);
+}
+
+.tuner-meter::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 45%;
+  width: 10%;
+  background: var(--selected-bg);
+}
+
+.tuner-needle {
+  position: absolute;
+  inset-block: -0.5rem;
+  left: calc(50% + var(--cents, 0) * 1%);
+  width: 0.75rem;
+  margin-left: -0.375rem;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.3;
+  transition: left 0.1s;
+}
+
+.is-hearing .tuner-needle {
+  background: var(--text);
+  opacity: 1;
+}
+
+.is-in-tune :is(.tuner-note, .tuner-hint) {
+  color: var(--primary);
+}
+
+.is-in-tune .tuner-needle {
+  background: var(--primary);
+}
+
+.tuner-hint {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+/* Beats the stack rule that puts buttons at the start */
+.tuner > .tuner-start {
+  align-self: center;
+  min-width: 10rem;
+  min-height: 72px;
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: none;
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.tuner-start[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* 6 string buttons, low E to high E. The string the tuner hears is picked. */
+.tuner-strings {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--size-base);
+}
+
+.tuner-strings button {
+  flex-direction: column;
+  gap: 0;
+  min-height: 5.5rem;
+  padding: 0;
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tuner-strings small {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.tuner-strings .is-heard {
+  background: var(--selected-bg);
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+
+@media (max-width: 30rem) {
+  .tuner-strings {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

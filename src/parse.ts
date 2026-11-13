@@ -1,9 +1,9 @@
 // Parse a ChordPro subset (.cho) into a Song. See PLAN.md "Song format".
 
 export type Segment = { chord?: string; text: string };
-export type Line = { segments: Segment[] } | { bars: string[] };
-// timing: bars of a lyric section, for play-along. Not shown.
-export type Section = { label: string; lines: Line[]; timing?: string[] };
+// timing: the bars of a lyric line, for play-along. Not shown.
+export type Line = { segments: Segment[]; timing?: string[] } | { bars: string[] };
+export type Section = { label: string; lines: Line[] };
 export type Time = '4/4' | '3/4' | '6/8';
 
 // Eighth-note strum slots in one bar.
@@ -97,12 +97,20 @@ export function parse(slug: string, text: string): Song {
   const capo = Number.parseInt(meta.capo, 10);
   const bpm = Number.parseFloat(meta.bpm);
   const time = (Object.hasOwn(barSlots, meta.time ?? '') ? meta.time : '4/4') as Time;
-  // A section with lyrics: its bar lines are timing only
+  // A section with lyrics: each bar line is the timing of the lyric line below it
   for (const s of sections) {
     if (!s.lines.some((l) => 'segments' in l)) continue;
-    const timing = s.lines.flatMap((l) => ('bars' in l ? l.bars : []));
-    s.lines = s.lines.filter((l) => 'segments' in l);
-    if (timing.length) s.timing = timing;
+    let bars: string[] = [];
+    const lines: Line[] = [];
+    for (const l of s.lines) {
+      if ('bars' in l) {
+        bars.push(...l.bars);
+        continue;
+      }
+      lines.push(bars.length ? { ...l, timing: bars } : l);
+      bars = [];
+    }
+    s.lines = lines;
   }
   const kept = sections.filter((s) => s.lines.length > 0);
 

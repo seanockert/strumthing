@@ -1,14 +1,15 @@
 {title: Happy Birthday}
-{artist: Traditional}
 {level: 1}
 {bpm: 90}
 {time: 3/4}
 {strum: D - D - D -}
 
 {verse}
-| G | D | D | G |
-| G | C | G D | G |
+| G | D |
 Happy [G]birthday to [D]you,
+| D | G |
 Happy birthday to [G]you,
+| G | C |
 Happy birthday, dear [C](name),
+| G D | G |
 Happy [G]birthday [D]to [G]you.

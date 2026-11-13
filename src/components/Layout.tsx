@@ -2,7 +2,7 @@ import { html } from 'hono/html';
 import type { Child } from 'hono/jsx';
 
 // bare: no nav or page frame (song page has its own back link).
-type Props = { title: string; active?: 'songs' | 'chords'; bare?: boolean; children: Child };
+type Props = { title: string; active?: 'songs' | 'chords' | 'tuner'; bare?: boolean; children: Child };
 
 export const Layout = ({ title, active, bare, children }: Props) => html`<!doctype html>${(
   <html lang="en">
@@ -30,6 +30,9 @@ export const Layout = ({ title, active, bare, children }: Props) => html`<!docty
           </a>
           <a href="/chords" class="nav-link" aria-current={active === 'chords' ? 'page' : undefined}>
             Chords
+          </a>
+          <a href="/tuner" class="nav-link" aria-current={active === 'tuner' ? 'page' : undefined}>
+            Tuner
           </a>
         </nav>
       )}

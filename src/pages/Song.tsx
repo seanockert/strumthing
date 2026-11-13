@@ -1,8 +1,9 @@
 import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
+import { Bolt, Drum, Note, Snail } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import type { Line, Section, Segment, Song, Time } from '../parse';
+import type { Line, Segment, Song, Time } from '../parse';
 import { longestWord } from './SongsPage';
 
 // Tap: strum (audio.js) and select in the panel (panel.js).
@@ -43,8 +44,9 @@ const Bar = ({ bar, index }: { bar: string; index: number }) => {
 };
 
 // first: song-order index of the line's first bar. changes: change number of lyric chords.
-type SongLineProps = { line: Line; first: number; changes: Map<Segment, number> };
-const SongLine = ({ line, first, changes }: SongLineProps) =>
+// timing: for each bar of a lyric line, [chord, change number] for each chord in it.
+type SongLineProps = { line: Line; first: number; changes: Map<Segment, number>; timing?: [string, number][][] };
+const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
   'bars' in line ? (
     // --len: longest chord name. CSS shrinks the row so it fits.
     <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
@@ -53,7 +55,7 @@ const SongLine = ({ line, first, changes }: SongLineProps) =>
       ))}
     </div>
   ) : (
-    <p class="lyric-line">
+    <p class="lyric-line" data-timing={timing && JSON.stringify(timing)}>
       {line.segments.map((s) => (
         <Seg seg={s} change={changes.get(s)} />
       ))}
@@ -80,10 +82,6 @@ const Strum = ({ pattern }: { pattern: string }) => (
     aria-pressed="false"
     aria-label={`Hear the strum: ${pattern.replace(/-/g, 'rest')}`}
   >
-    <svg class="strum-play" viewBox="0 0 24 24" aria-hidden="true">
-      <path class="icon-play" d="M7 4l13 8-13 8z" />
-      <rect class="icon-stop" x="5" y="5" width="14" height="14" rx="2" />
-    </svg>
     {pattern.split(/\s+/).map((t, i) => (
       <span class={t === '-' ? 'strum-rest' : 'strum-beat'} data-stroke={t} data-slot={i}>
         <Stroke t={t} />
@@ -102,20 +100,20 @@ export const Practice = ({ bpm = 80, time = '4/4', strum, bars = false }: Practi
     </button>
     <div class="panel-tools" id="practice-controls" data-bpm={bpm} data-time={time} hidden>
       <div class="speed-control" role="group" aria-label="Speed">
-        <button type="button" data-speed="slow" aria-pressed="true">
-          Slow
+        <button type="button" data-speed="slow" aria-pressed="true" aria-label="Slow" title="Slow">
+          <Snail />
         </button>
-        <button type="button" data-speed="normal" aria-pressed="false">
-          Normal
+        <button type="button" data-speed="normal" aria-pressed="false" aria-label="Normal speed" title="Normal speed">
+          <Bolt />
         </button>
       </div>
       {bars && (
         <div class="sound-control" role="group" aria-label="Play-along sound">
-          <button type="button" data-sound="chords" aria-pressed="true">
-            Chords
+          <button type="button" data-sound="chords" aria-pressed="true" aria-label="Play the chords" title="Play the chords">
+            <Note />
           </button>
-          <button type="button" data-sound="click" aria-pressed="false">
-            Click
+          <button type="button" data-sound="click" aria-pressed="false" aria-label="Click only" title="Click only">
+            <Drum />
           </button>
         </div>
       )}
@@ -152,19 +150,18 @@ const ChordPanel = ({ song, list, bars }: { song: Song; list: string[]; bars: bo
 // Play-along data.
 // Bar-line songs: song-order index of each line's first bar.
 // Lyric songs: number each chord change in song order. A run of one chord in a section is one change.
-// The first lyric chord of each run gets the number. The section timing gives the number of each chord in each bar.
+// The first lyric chord of each run gets the number. Each line's timing gives the chord and number for each bar.
 const playAlong = (song: Song) => {
   let bars = 0;
   let change = 0;
   const first = new Map<Line, number>();
   const changes = new Map<Segment, number>();
-  const timing = new Map<Section, number[][]>();
+  const timing = new Map<Line, [string, number][][]>();
   for (const s of song.sections) {
     for (const l of s.lines) {
       first.set(l, bars);
       if ('bars' in l) bars += l.bars.length;
     }
-    if (!s.timing) continue;
     let prev: string | undefined;
     let k = change - 1;
     for (const l of s.lines) {
@@ -175,13 +172,17 @@ const playAlong = (song: Song) => {
         prev = seg.chord;
       }
     }
+    const next = k + 1; // the lyric chords set the numbers
     prev = undefined;
     k = change - 1;
-    timing.set(
-      s,
-      s.timing.map((bar) => bar.split(' ').map((c) => (c === prev ? k : ((prev = c), ++k)))),
-    );
-    change = k + 1;
+    for (const l of s.lines) {
+      if ('bars' in l || !l.timing) continue;
+      timing.set(
+        l,
+        l.timing.map((bar) => bar.split(' ').map((c): [string, number] => [c, c === prev ? k : ((prev = c), ++k)])),
+      );
+    }
+    change = next;
   }
   return { first, changes, timing, on: bars > 0 || timing.size > 0 };
 };
@@ -194,8 +195,8 @@ export const SongPage = ({ song }: { song: Song }) => {
       <div class="song-page">
         <article class="song">
           <header class="song-header">
-            <a href="/" class="button back-link">
-              ← Songs
+            <a href="/" class="button back-link" aria-label="Songs" title="Songs">
+              ←
             </a>
             <h1>{song.title}</h1>
             <StarButton slug={song.slug} title={song.title} />
@@ -213,10 +214,10 @@ export const SongPage = ({ song }: { song: Song }) => {
           </header>
 
           {song.sections.map((s) => (
-            <section class="song-section stack" data-timing={timing.has(s) ? JSON.stringify(timing.get(s)) : undefined}>
+            <section class="song-section stack">
               {s.label && <h2 class="section-label">{s.label}</h2>}
               {s.lines.map((l) => (
-                <SongLine line={l} first={first.get(l)!} changes={changes} />
+                <SongLine line={l} first={first.get(l)!} changes={changes} timing={timing.get(l)} />
               ))}
             </section>
           ))}
