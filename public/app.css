@@ -258,6 +258,10 @@ button:active {
 
 .chord-lg {
   width: min(400px, 100%);
+  /* Horizontal swipes strum (audio.js). Vertical swipes still scroll. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .chord-name {
@@ -266,7 +270,7 @@ button:active {
 }
 
 .chord-fret,
-.chord-string line {
+.chord-string path {
   stroke-width: 3;
 }
 
@@ -792,12 +796,12 @@ button.is-tapped {
 }
 
 /* Audio feedback (audio.js): flash a string on pluck, all strings on strum */
-.chord-string line {
+.chord-string path {
   transition: stroke 0.25s, stroke-width 0.25s;
 }
 
-.chord-string.is-playing line,
-.chord.is-strumming .chord-string line {
+.chord-string.is-playing path,
+.chord.is-strumming .chord-string path {
   stroke: var(--primary);
   stroke-width: 7;
   transition: none;

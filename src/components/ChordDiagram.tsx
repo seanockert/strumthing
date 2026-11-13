@@ -1,6 +1,6 @@
 import type { Chord } from '../chords';
 
-// Tap to strum (audio.js). lg: tap a string to pluck it.
+// Tap to strum (audio.js). lg: tap a string to pluck it, or swipe across strings to strum them.
 type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number };
 
 // Geometry in viewBox units. CSS sets the real width.
@@ -60,10 +60,14 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </text>
       )}
 
-      {/* data-string: audio.js flashes the string on pluck */}
+      {/* data-string: audio.js flashes the string on pluck. A path, so audio.js can bend it to vibrate. */}
       {frets.map((f, s) => (
         <g class="chord-string" data-string={String(s)}>
-          <line x1={sx(s)} x2={sx(s)} y1={NUT} y2={NUT + FRET * FRETS} stroke="currentColor" />
+          <path
+            d={`M${sx(s)} ${NUT}Q${sx(s)} ${NUT + (FRET * FRETS) / 2} ${sx(s)} ${NUT + FRET * FRETS}`}
+            fill="none"
+            stroke="currentColor"
+          />
           {f < 0 && (
             <text class="chord-mark chord-x" x={sx(s)} y={NUT - 20} text-anchor="middle" dominant-baseline="central">
               X
