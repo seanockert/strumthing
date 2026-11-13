@@ -45,8 +45,43 @@
 html {
   font-size: clamp(17px, 1rem + 0.5vw, 20px);
   -webkit-text-size-adjust: 100%;
-  /* A sideways swipe (strum) does not go back a page */
-  overscroll-behavior-x: none;
+  text-size-adjust: 100%;
+  /* Native app feel:
+     - no rubber-band bounce or swipe-back (a sideways strum does not go back a page)
+     - no double-tap zoom, no text select, no long-press callout */
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+
+/* Page change: short cross-fade (Safari 18.2+, Chrome 126+). Nav stays still. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.18s;
+}
+
+/* iOS text size (Settings > Display > Text Size) on phones. 17px at the default size.
+   -webkit-touch-callout: only iOS has it, so macOS Safari keeps the clamp. iPad keeps the clamp. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  @media (max-width: 40rem) {
+    html {
+      font: -apple-system-body;
+    }
+  }
 }
 
 *,
@@ -63,6 +98,18 @@ body {
   font-weight: 500;
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
+  /* Room for the status bar: black-translucent draws the page under it */
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Solid strip under the status bar, so content does not scroll under the clock */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
 }
 
 h1,
@@ -135,8 +182,9 @@ a {
 }
 
 .nav {
+  view-transition-name: nav;
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top);
   z-index: 10;
   padding: var(--size-half) max(1rem, env(safe-area-inset-left));
   background: var(--bg);
@@ -158,6 +206,35 @@ a {
 .nav-link[aria-current='page'] {
   background: var(--text);
   color: var(--bg);
+}
+
+/* Installed app: tabs at the bottom, like an iOS tab bar. No scrollbars. */
+@media (display-mode: standalone) {
+  .nav {
+    position: fixed;
+    inset: auto 0 0;
+    display: flex;
+    padding-bottom: max(var(--size-half), env(safe-area-inset-bottom));
+    border-top: 2px solid var(--line);
+    border-bottom: 0;
+  }
+
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .main {
+    padding-bottom: calc(var(--tap) + var(--size-4x) + env(safe-area-inset-bottom));
+  }
+
+  * {
+    scrollbar-width: none;
+  }
+
+  ::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Buttons: big, bold, easy to tap */
@@ -183,7 +260,7 @@ button {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 0.08s;
+  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
 /* Do not stretch buttons in stacks */
@@ -194,6 +271,7 @@ button {
 .button:active,
 button:active {
   transform: scale(0.96);
+  transition-duration: 0.08s;
 }
 
 
@@ -747,6 +825,11 @@ button.is-tapped {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .panel-names > * {
+    scroll-snap-align: start;
   }
 
   .panel-tools button {
@@ -792,9 +875,10 @@ button.is-tapped {
   }
 
   .chord-panel {
-    top: 0;
-    height: 100dvh;
+    top: env(safe-area-inset-top);
+    height: calc(100dvh - env(safe-area-inset-top));
     overflow-y: auto;
+    overscroll-behavior: contain;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: minmax(12rem, 1fr);
     grid-template-areas: 'card card' 'names names' 'play speed' 'strum strum';
@@ -968,7 +1052,7 @@ button.chord-name.is-now {
 
 /* Picker jumps to a tile: room for the sticky nav, then one flash */
 .chord-tile {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: calc(6rem + env(safe-area-inset-top));
 }
 
 .chord-tile:target {
@@ -1005,11 +1089,12 @@ button.chord-name.is-now {
   flex-direction: column;
   gap: var(--size-base);
   min-height: 12rem;
-  transition: transform 0.08s;
+  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
 .song-card:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
+  transition-duration: 0.08s;
 }
 
 /* One card per row: no empty space under short cards */
@@ -1054,6 +1139,10 @@ button.chord-name.is-now {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
+  }
+
   * {
     transition: none !important;
     scroll-behavior: auto !important;
@@ -1215,6 +1304,57 @@ button.chord-name.is-now {
 
 /* Micro-animations. Off when the device asks for less motion. */
 @media (prefers-reduced-motion: no-preference) {
+
+  /* Page slide like iOS (types set in Layout.tsx). Push: new page in from the right, old page back a bit.
+     Pop: old page out to the right, on top. The chord panel moves with its page. */
+  html:active-view-transition-type(push, pop) {
+    --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  html:active-view-transition-type(push)::view-transition-new(root),
+  html:active-view-transition-type(push)::view-transition-new(chord-panel) {
+    animation: 0.4s var(--ios-ease) both page-in-right;
+  }
+
+  html:active-view-transition-type(push)::view-transition-old(root) {
+    animation: 0.4s var(--ios-ease) both page-to-back;
+  }
+
+  html:active-view-transition-type(pop)::view-transition-old(root),
+  html:active-view-transition-type(pop)::view-transition-old(chord-panel) {
+    z-index: 1;
+    animation: 0.4s var(--ios-ease) both page-out-right;
+  }
+
+  html:active-view-transition-type(pop)::view-transition-new(root) {
+    animation: 0.4s var(--ios-ease) both page-from-back;
+  }
+
+  @keyframes page-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes page-out-right {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes page-to-back {
+    to {
+      transform: translateX(-30%);
+      filter: brightness(0.9);
+    }
+  }
+
+  @keyframes page-from-back {
+    from {
+      transform: translateX(-30%);
+      filter: brightness(0.9);
+    }
+  }
 
   /* Panel fold / open (panel.js) */
   ::view-transition-group(chord-panel) {

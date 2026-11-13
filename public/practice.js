@@ -43,7 +43,7 @@
   };
   let speed = saved('speed') === 'normal' ? 'normal' : 'slow';
   let sound = saved('sound') === 'click' ? 'click' : 'chords';
-  let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode, row;
+  let ctx, bus, timer, next, step, job, raf, last, pos, mode, row;
   let lit = [];
   let pauseUntil = 0;
   const bpm = () => (speed === 'slow' ? Math.round(base * 0.7) : base);
@@ -149,9 +149,6 @@
   addEventListener('touchstart', hold, { passive: true });
   addEventListener('wheel', hold, { passive: true });
 
-  // Keep the screen on while playing
-  const wake = () => navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {});
-
   const show = () => {
     document.documentElement.classList.toggle('is-playing', mode === 'song');
     play.textContent = playing() ? 'Stop' : 'Play';
@@ -178,7 +175,6 @@
     step = 0;
     tick();
     timer = setInterval(tick, 25);
-    if (m !== 'strum') wake();
     if (m === 'beat') (last = 0), (raf = requestAnimationFrame(scroll));
     show();
   };
@@ -189,8 +185,6 @@
     clearInterval(timer);
     bus.disconnect(); // cut clicks that are already queued
     cancelAnimationFrame(raf);
-    lock?.release().catch(() => {});
-    lock = null;
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
     unlight();
@@ -207,7 +201,6 @@
     if (b.dataset.sound) save('sound', (sound = b.dataset.sound));
     show();
   });
-  document.addEventListener('visibilitychange', () => playing() && !document.hidden && wake());
   addEventListener('pagehide', stop);
   show();
 })();
