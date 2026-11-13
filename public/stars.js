@@ -15,6 +15,8 @@ function toggleStar(btn) {
   const rest = getList(STAR_KEY).filter((s) => s !== slug);
   setList(STAR_KEY, btn.getAttribute('aria-pressed') === 'true' ? rest : [slug, ...rest]);
   showStars();
+  // One pop when it turns on (app.css)
+  btn.classList.toggle('is-popping', btn.getAttribute('aria-pressed') === 'true');
   document.dispatchEvent(new Event('stars-change'));
 }
 
@@ -22,5 +24,6 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-star]');
   if (btn) toggleStar(btn);
 });
+document.addEventListener('animationend', (e) => e.target.classList?.remove('is-popping'));
 
 onShow(showStars);

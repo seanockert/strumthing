@@ -60,9 +60,10 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </text>
       )}
 
-      {/* data-string: audio.js flashes the string on pluck. A path, so audio.js can bend it to vibrate. */}
+      {/* data-string: audio.js flashes the string on pluck. A path, so audio.js can bend it to vibrate.
+          data-muted: the string is not played, so a strum does not light it. */}
       {frets.map((f, s) => (
-        <g class="chord-string" data-string={String(s)}>
+        <g class="chord-string" data-string={String(s)} data-muted={f < 0 ? '' : undefined}>
           <path
             d={`M${sx(s)} ${NUT}Q${sx(s)} ${NUT + (FRET * FRETS) / 2} ${sx(s)} ${NUT + FRET * FRETS}`}
             fill="none"
@@ -101,11 +102,14 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </g>
       )}
 
-      {/* String tap areas below the name. Last, so they are on top. */}
+      {/* String tap areas below the name. Last, so they are on top.
+          The outer strings' areas go to the svg edges, so a swipe can start outside the strings. */}
       {size === 'lg' &&
-        frets.map((_, s) => (
-          <rect class="string-hit" data-string={String(s)} x={sx(s) - GAP / 2} y={HIT_TOP} width={GAP} height={H - HIT_TOP} fill="transparent" />
-        ))}
+        frets.map((_, s) => {
+          const x = s === 0 ? 0 : sx(s) - GAP / 2;
+          const right = s === 5 ? W : sx(s) + GAP / 2;
+          return <rect class="string-hit" data-string={String(s)} x={x} y={HIT_TOP} width={right - x} height={H - HIT_TOP} fill="transparent" />;
+        })}
     </svg>
   );
 };

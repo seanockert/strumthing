@@ -67,7 +67,24 @@ export const chords: Record<string, Chord> = {
   F: chord('F', [X, X, 3, 2, 1, 1], [0, 0, 3, 2, 1, 1], { fret: 1, from: 4, to: 5 }),
   Fbarre: chord('F', [1, 3, 3, 2, 1, 1], [1, 3, 4, 2, 1, 1], { fret: 1, from: 0, to: 5 }),
   Bm: chord('Bm', [X, 2, 4, 4, 3, 2], [0, 1, 3, 4, 2, 1], { fret: 2, from: 1, to: 5 }),
+  // Chord picker: every major and minor chord from A to G
+  B: chord('B', [X, 2, 4, 4, 4, 2], [0, 1, 2, 3, 4, 1], { fret: 2, from: 1, to: 5 }),
+  Cm: chord('Cm', [X, 1, 3, 3, 2, 1], [0, 1, 3, 4, 2, 1], { fret: 1, from: 1, to: 5 }, 3),
+  Fm: chord('Fm', [1, 3, 3, 1, 1, 1], [1, 3, 4, 1, 1, 1], { fret: 1, from: 0, to: 5 }),
+  Gm: chord('Gm', [1, 3, 3, 1, 1, 1], [1, 3, 4, 1, 1, 1], { fret: 1, from: 0, to: 5 }, 3),
 };
+
+// Chords page picker: the 7 note letters. Each letter has a major and a minor chord.
+export const roots = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
 // First chords to learn, in teaching order.
 export const easyChords: string[] = ['Em', 'C', 'G', 'D', 'A', 'E', 'Am', 'Dm'];
+
+// Chords page: one group per chord type, easiest first. Each chord key is in one group.
+export const chordGroups: { title: string; note?: string; ids: string[] }[] = [
+  { title: 'Basic chords', ids: easyChords },
+  { title: 'Sevenths', note: 'A bluesy sound. Good at the end of a line.', ids: ['G7', 'C7', 'D7', 'A7', 'E7', 'B7', 'Am7', 'Em7', 'Fmaj7'] },
+  { title: 'Sus and add', note: 'Dreamy sounds. Lift or add one finger.', ids: ['Dsus2', 'Dsus4', 'Asus2', 'Asus4', 'A7sus4', 'Cadd9'] },
+  { title: 'Slash chords', note: 'A different low note.', ids: ['D/F#', 'D6add9/F#'] },
+  { title: 'Barre chords', note: 'One finger presses many strings.', ids: ['B', 'Bm', 'Cm', 'F', 'Fbarre', 'Fm', 'Gm'] },
+];

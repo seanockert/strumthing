@@ -126,6 +126,8 @@ export const Practice = ({ bpm = 80, time = '4/4', strum, bars = false }: Practi
 // Right side in landscape, docked at the bottom in portrait.
 const ChordPanel = ({ song, list, bars }: { song: Song; list: string[]; bars: boolean }) => (
   <aside class="chord-panel" aria-label="Chords">
+    {/* Tap or swipe down to fold the docked panel. Swipe up to open it (panel.js). */}
+    <button type="button" class="panel-handle" data-hide="" aria-expanded="true" aria-label="Hide chord tools" hidden></button>
     <div class="panel-cards">
       {list.map((k, i) => (
         <div class="panel-card" data-chord-card={k} hidden={i > 0}>
@@ -140,9 +142,6 @@ const ChordPanel = ({ song, list, bars }: { song: Song; list: string[]; bars: bo
         </button>
       ))}
     </div>
-    <button type="button" class="panel-hide" data-hide="" aria-expanded="true" hidden>
-      Hide
-    </button>
     <Practice bpm={song.bpm} time={song.time} strum={song.strum} bars={bars} />
   </aside>
 );
@@ -200,16 +199,20 @@ export const SongPage = ({ song }: { song: Song }) => {
             </a>
             <h1>{song.title}</h1>
             <StarButton slug={song.slug} title={song.title} />
-            {song.artist && <p class="song-by">{song.artist}</p>}
-            {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
-            {song.listen && (
-              <a href={song.listen} class="button icon-button" target="_blank" rel="noopener" aria-label="Listen" title="Listen">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" />
-                  <rect x="3" y="14" width="5" height="7" rx="2" />
-                  <rect x="16" y="14" width="5" height="7" rx="2" />
-                </svg>
-              </a>
+            {(song.artist || song.capo > 0 || song.listen) && (
+              <div class="song-meta">
+                {song.artist && <p class="song-by">{song.artist}</p>}
+                {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
+                {song.listen && (
+                  <a href={song.listen} class="button icon-button" target="_blank" rel="noopener" aria-label="Listen" title="Listen">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" />
+                      <rect x="3" y="14" width="5" height="7" rx="2" />
+                      <rect x="16" y="14" width="5" height="7" rx="2" />
+                    </svg>
+                  </a>
+                )}
+              </div>
             )}
           </header>
 

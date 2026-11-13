@@ -14,7 +14,6 @@ const STRINGS = [
 export const TunerPage = () => (
   <Layout title="Tuner" active="tuner">
     <h1>Tuner</h1>
-    <p class="lead">Tap Start. Play one string. Turn its peg until it says In tune.</p>
     <div class="card stack tuner" data-tuner="">
       <div class="tuner-note" data-note="" aria-hidden="true">
         -

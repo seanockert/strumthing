@@ -45,6 +45,8 @@
 html {
   font-size: clamp(17px, 1rem + 0.5vw, 20px);
   -webkit-text-size-adjust: 100%;
+  /* A sideways swipe (strum) does not go back a page */
+  overscroll-behavior-x: none;
 }
 
 *,
@@ -113,13 +115,12 @@ p {
   gap: var(--size-half);
 }
 
-.inline-wrap {
-  flex-wrap: wrap;
+.inline-none {
+  gap: 0;
 }
 
-.lead {
-  font-size: 1.25rem;
-  color: var(--muted);
+.inline-wrap {
+  flex-wrap: wrap;
 }
 
 a {
@@ -146,7 +147,8 @@ a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
-  padding-inline: var(--size-2x);
+  /* Narrower on small phones, so the 3 links fit */
+  padding-inline: clamp(var(--size-base), 5vw, var(--size-2x));
   border-radius: 999px;
   font-size: 1.25rem;
   font-weight: 800;
@@ -325,7 +327,7 @@ button:active {
   padding-block: var(--size-base) var(--size-2x);
 }
 
-/* Compact header: one row that wraps */
+/* Header: back, title, star on row 1. Artist, capo, Listen on row 2. */
 .song-header {
   display: flex;
   flex-wrap: wrap;
@@ -334,7 +336,18 @@ button:active {
 }
 
 .song-header h1 {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+  text-wrap: balance;
+}
+
+.song-meta {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-half) var(--size-base);
 }
 
 .icon-button {
@@ -493,8 +506,9 @@ button.is-tapped {
   }
 }
 
-/* Chord panel. Portrait dock: one short band.
-   Left: diagram, Hide. Right: chord names, then Play + icon pairs, then the strum pattern. */
+/* Chord panel. Portrait dock: a bottom sheet with a handle on top (panel.js folds it).
+   Left: diagram. Right: chord names, then Play + icon pairs, then the strum pattern.
+   No touch scrolling on the sheet: swipes strum or fold it. */
 .chord-panel {
   position: sticky;
   bottom: 0;
@@ -502,23 +516,66 @@ button.is-tapped {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
+    'handle handle handle'
     'card names names'
     'card play speed'
-    'hide strum strum';
+    'card strum strum';
   align-items: center;
   gap: var(--size-half) var(--size-base);
-  padding: var(--size-half) var(--size-base) max(var(--size-half), env(safe-area-inset-bottom));
+  padding: 0 var(--size-base) max(var(--size-base), env(safe-area-inset-bottom));
+  border-radius: var(--size-2x) var(--size-2x) 0 0;
   background: var(--bg);
-  box-shadow: 0 -2px 0 var(--line);
+  box-shadow: 0 -2px 0 var(--line), 0 -8px 24px rgb(0 0 0 / 0.06);
+  touch-action: none;
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  view-transition-name: chord-panel;
 }
 
 /* Songs with bar timing: Chords / Click goes next to the speed pair */
 .chord-panel:has(.sound-control) {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
+    'handle handle handle handle'
     'card names names names'
     'card play speed sound'
-    'hide strum strum strum';
+    'card strum strum strum';
+}
+
+/* Grab bar. The whole top strip is the tap area. */
+.panel-handle {
+  grid-area: handle;
+  min-width: 0;
+  min-height: 1.5rem;
+  margin-inline: calc(var(--size-base) * -1);
+  padding: 0;
+  border-radius: var(--size-2x) var(--size-2x) 0 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+}
+
+.panel-handle::before {
+  content: '';
+  width: 3rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--line);
+  transition: width 0.2s, background-color 0.2s;
+}
+
+.panel-handle:active {
+  transform: none;
+}
+
+.panel-handle:is(:hover, :active)::before {
+  width: 4rem;
+  background: var(--muted);
+}
+
+/* Strings take every swipe: no scroll, no long-press menu */
+.chord-panel .chord-lg {
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 .panel-cards {
@@ -532,6 +589,8 @@ button.is-tapped {
   flex-direction: column;
   align-items: center;
   gap: var(--size-half);
+  /* Keep the strings away from the screen edge (system back swipe) */
+  padding-inline: var(--size-half);
 }
 
 .panel-card .chord-lg {
@@ -558,12 +617,6 @@ button.is-tapped {
 
 .panel-name .chord-sm {
   width: 4.5rem;
-}
-
-.panel-hide {
-  grid-area: hide;
-  justify-self: center;
-  padding-inline: var(--size-base);
 }
 
 /* Main action */
@@ -640,36 +693,34 @@ button.is-tapped {
   flex-wrap: nowrap;
 }
 
-/* Phones: diagram left, tools right, chord names below */
+/* Phones: diagram left (as tall as the 3 tool rows), tools right, chord names below */
 @media (max-width: 34rem) {
   .chord-panel {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
+      'handle handle handle'
       'card play play'
       'card speed speed'
       'card strum strum'
-      'names names hide';
+      'names names names';
   }
 
   .chord-panel:has(.sound-control) {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
+      'handle handle handle'
       'card play play'
       'card speed sound'
       'card strum strum'
-      'names names hide';
+      'names names names';
   }
 
   .panel-card .chord-lg {
-    height: min(15dvh, 9rem);
+    height: clamp(9rem, 26dvh, 12rem);
   }
 
   .panel-name .chord-sm {
     width: 3.25rem;
-  }
-
-  .panel-hide {
-    justify-self: end;
   }
 
   /* Rows at the 56px tap minimum */
@@ -678,16 +729,17 @@ button.is-tapped {
     min-height: var(--tap);
   }
 
-  /* Icon pairs fill their column */
+  /* Icon pairs fill their column. Two pairs share one row, so each button can be narrower than --tap. */
   :is(.speed-control, .sound-control) button {
     flex: 1;
     width: auto;
+    min-width: 0;
     min-height: var(--tap);
   }
 
   :is(.speed-control, .sound-control) svg {
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
 
   .panel-names {
@@ -713,11 +765,11 @@ button.is-tapped {
   }
 }
 
-/* Hide folds the diagram and tools to one row. Portrait / narrow only. */
+/* Folded: chord names and Play on one row. Portrait / narrow only. */
 @media (orientation: portrait), (max-width: 55.99rem) {
   .chord-panel.is-folded {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'names hide play';
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'handle handle' 'names play';
   }
 
   .is-folded :is(.panel-cards, .speed-control, .sound-control, .strum) {
@@ -749,7 +801,9 @@ button.is-tapped {
     align-items: stretch;
     gap: var(--size-base);
     padding: var(--size-base) max(var(--size-base), env(safe-area-inset-right)) var(--size-base) var(--size-base);
+    border-radius: 0;
     box-shadow: -2px 0 0 var(--line);
+    touch-action: auto;
   }
 
   .chord-panel:has(.sound-control) {
@@ -781,7 +835,7 @@ button.is-tapped {
     flex-wrap: wrap;
   }
 
-  .panel-hide {
+  .panel-handle {
     display: none;
   }
 
@@ -801,7 +855,7 @@ button.is-tapped {
 }
 
 .chord-string.is-playing path,
-.chord.is-strumming .chord-string path {
+.chord.is-strumming .chord-string:not([data-muted]) path {
   stroke: var(--primary);
   stroke-width: 7;
   transition: none;
@@ -875,6 +929,61 @@ button.chord-name.is-now {
 
 .chord-tile .chord-lg {
   cursor: pointer;
+  -webkit-touch-callout: none;
+}
+
+.chord-group {
+  margin-top: var(--size-base);
+}
+
+/* Picker: major and minor chord for each letter, A to G. Two rows: label, then 7 chords. */
+.chord-picker {
+  display: grid;
+  grid-template-columns: auto repeat(7, minmax(0, 4rem));
+  justify-content: start;
+  align-items: center;
+  gap: var(--size-half);
+}
+
+.picker-label {
+  padding-inline-end: var(--size-half);
+  font-size: 0.8rem;
+}
+
+/* 7 must fit a phone row, so narrower than --tap there */
+.picker-chord {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: var(--size-base);
+  font-size: clamp(1rem, 0.8rem + 1vw, 1.25rem);
+  font-weight: 900;
+}
+
+/* Minor row: a different tint, so the two rows read apart */
+.picker-chord.is-minor {
+  background: var(--chip-bg);
+  color: var(--chord);
+}
+
+/* Picker jumps to a tile: room for the sticky nav, then one flash */
+.chord-tile {
+  scroll-margin-top: 6rem;
+}
+
+.chord-tile:target {
+  animation: tap-flash 0.9s ease-out;
+}
+
+.group-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-quarter);
+}
+
+.group-note {
+  color: var(--muted);
+  font-size: 1.1rem;
 }
 
 .chord-note {
@@ -901,6 +1010,13 @@ button.chord-name.is-now {
 
 .song-card:active {
   transform: scale(0.98);
+}
+
+/* One card per row: no empty space under short cards */
+@media (max-width: 30rem) {
+  .song-card {
+    min-height: 0;
+  }
 }
 
 /* Title: never break inside a word. --long = letters in the longest word.
@@ -961,6 +1077,7 @@ button.chord-name.is-now {
 }
 
 .star-toggle {
+  position: relative;
   min-width: var(--tap);
   padding: 0;
   background: transparent;
@@ -1093,5 +1210,137 @@ button.chord-name.is-now {
 @media (max-width: 30rem) {
   .tuner-strings {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Micro-animations. Off when the device asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+
+  /* Panel fold / open (panel.js) */
+  ::view-transition-group(chord-panel) {
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.3, 1.2, 0.5, 1);
+  }
+
+  /* New chord in the panel: the diagram springs in, then the finger dots pop one by one */
+  .panel-card:not([hidden]) {
+    animation: card-in 0.25s ease-out;
+  }
+
+  .panel-card:not([hidden]) :is(.chord-dot, .chord-barre) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pop-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+
+  .panel-card .chord-string:nth-of-type(2) .chord-dot {
+    animation-delay: 40ms;
+  }
+
+  .panel-card .chord-string:nth-of-type(3) .chord-dot {
+    animation-delay: 80ms;
+  }
+
+  .panel-card .chord-string:nth-of-type(4) .chord-dot {
+    animation-delay: 120ms;
+  }
+
+  .panel-card .chord-string:nth-of-type(5) .chord-dot {
+    animation-delay: 160ms;
+  }
+
+  .panel-card .chord-string:nth-of-type(6) .chord-dot {
+    animation-delay: 200ms;
+  }
+
+  /* Tapped chord in the lyrics or bars: flash and bounce */
+  button.is-tapped {
+    animation: tap-flash 0.45s ease-out, bounce 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  /* Play-along: the chord that plays now pops, and so does the strum slot */
+  :is(.bar, .bar-chord, button.chord-name).is-now {
+    animation: pop-in 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .strum .is-now {
+    animation: bounce 0.15s ease-out;
+  }
+
+  /* Star turns on: spin-pop and a ring */
+  .star-toggle.is-popping {
+    animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .star-toggle.is-popping::after {
+    content: '';
+    position: absolute;
+    inset: 0.5rem;
+    border: 3px solid var(--star);
+    border-radius: 50%;
+    animation: ring 0.45s ease-out forwards;
+    pointer-events: none;
+  }
+
+  /* Tuner: the note jumps when the string gets in tune */
+  .is-in-tune .tuner-note {
+    animation: bounce 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  /* Mouse and trackpad: cards lift under the pointer */
+  @media (hover: hover) {
+    .song-card,
+    .chord-tile {
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .song-card:hover,
+    .chord-tile:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 0 var(--line), inset 0 0 0 2px var(--line);
+    }
+
+    .song-card:active {
+      transform: scale(0.98);
+    }
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+@keyframes bounce {
+  40% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(0.6) rotate(-25deg);
+  }
+  60% {
+    transform: scale(1.25) rotate(8deg);
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
   }
 }

@@ -24,7 +24,7 @@ export const Layout = ({ title, active, bare, children }: Props) => html`<!docty
     </head>
     <body>
       {!bare && (
-        <nav class="nav inline-half">
+        <nav class="nav inline-none">
           <a href="/" class="nav-link" aria-current={active === 'songs' ? 'page' : undefined}>
             Songs
           </a>
