@@ -50,7 +50,7 @@ const Group = ({ title, id, list }: { title: string; id: string; list: Song[] })
 
 export const SongsPage = () => (
   <Layout title="Strumthing" active="songs">
-    <h1>Songs</h1>
+    <h1 class="sr-only">Songs</h1>
     {/* Starred songs. Filled by song-list.js. */}
     <section class="stack song-group learning-group" hidden>
       <h2>Learning</h2>

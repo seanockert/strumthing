@@ -49,7 +49,7 @@ const PickerRow = ({ label, suffix }: { label: string; suffix: string }) => (
 
 export const ChordsPage = () => (
   <Layout title="Chords" active="chords">
-    <h1>Chords</h1>
+    <h1 class="sr-only">Chords</h1>
     <nav class="chord-picker" aria-label="Major and minor chords">
       <PickerRow label="Major" suffix="" />
       <PickerRow label="Minor" suffix="m" />

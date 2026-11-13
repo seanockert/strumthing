@@ -13,7 +13,7 @@ const STRINGS = [
 // Needle position: --cents on [data-tuner], set by tuner.js.
 export const TunerPage = () => (
   <Layout title="Tuner" active="tuner">
-    <h1>Tuner</h1>
+    <h1 class="sr-only">Tuner</h1>
     <div class="card stack tuner" data-tuner="">
       <div class="tuner-note" data-note="" aria-hidden="true">
         -

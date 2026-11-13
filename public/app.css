@@ -95,6 +95,19 @@ p {
   display: none !important;
 }
 
+/* Not on screen, but screen readers read it */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Layout: stack = column, inline = row */
 .stack,
 .stack-2x,
@@ -1020,6 +1033,14 @@ button.chord-name.is-now {
 @media (max-width: 30rem) {
   .song-card {
     min-height: 0;
+  }
+
+  .picker-label {
+    display: none;
+  }
+
+  .chord-picker {
+    grid-template-columns: auto repeat(6,  minmax(0, 1fr));
   }
 }
 
