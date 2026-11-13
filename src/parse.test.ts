@@ -175,6 +175,14 @@ describe('parse', () => {
     expect(parse('s', '{title: T}\n{bpm: fast}')).not.toHaveProperty('bpm');
   });
 
+  it('keeps bar lines in a lyric section as timing, not lines', () => {
+    const song = parse('s', '{title: T}\n{verse}\n| G | G |\n| C G |\n[G]a [C]b [G]c\n{chorus}\n| C | D |');
+    expect(song.sections).toEqual([
+      { label: 'Verse', lines: [{ segments: [{ chord: 'G', text: 'a ' }, { chord: 'C', text: 'b ' }, { chord: 'G', text: 'c' }] }], timing: ['G', 'G', 'C G'] },
+      { label: 'Chorus', lines: [{ bars: ['C', 'D'] }] },
+    ]);
+  });
+
   it('reads the time signature with default 4/4', () => {
     expect(parse('s', '{title: T}\n{time: 3/4}').time).toBe('3/4');
     expect(parse('s', '{title: T}\n{time: 6/8}').time).toBe('6/8');

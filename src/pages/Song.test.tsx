@@ -24,9 +24,22 @@ describe('GET /songs/:slug', () => {
     expect(html).not.toContain('badge-capo');
     // Chord above its syllable
     expect(html).toContain(
-      '<span class="seg"><button type="button" class="chord-name" data-strum="G">G</button><span class="seg-text">mazing</span></span>',
+      '<span class="seg"><button type="button" class="chord-name" data-strum="G" data-change="0">G</button><span class="seg-text">mazing</span></span>',
     );
+    // Bar lines in a lyric section are timing only
     expect(html).not.toContain('class="bar"');
+    expect(html).not.toContain('class="bars"');
+  });
+
+  it('numbers lyric chord changes and gives each section its bar timing', async () => {
+    const { html } = await get('/songs/twinkle-twinkle');
+    // | C | F C | F C | G C | ... : a run of one chord keeps its number
+    expect(html).toContain('<section class="song-section stack" data-timing="[[0],[1,2],[3,4],[5,6],[6,7],[8,9],[10,11],[12,13],[14],[15,16],[17,18],[19,20]]">');
+    // Numbers go on in the next section
+    expect(html).toContain('data-timing="[[21],[22,23]');
+    const nums = [...html.matchAll(/data-change="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(nums).toEqual(nums.map((_, i) => i));
+    expect(nums).toHaveLength(42);
   });
 
   it('renders one chord panel with one diagram per song chord', async () => {
@@ -98,9 +111,9 @@ describe('practice controls', () => {
     expect(html).toContain('<button type="button" class="strum" data-hear="" aria-pressed="false" aria-label="Hear the strum: D rest D U D U">');
     expect(count(html, /data-speed=/g)).toBe(2);
     expect(html).toContain('<script src="/panel.js" defer=""></script><script src="/practice.js" defer=""></script>');
-    // Lyric song: no bars, no Chords / Click
+    // Lyric song: play-along from section timing, not bar boxes
     expect(html).not.toContain('data-bar=');
-    expect(html).not.toContain('sound-control');
+    expect(html).toContain('class="sound-control"');
   });
 
   it('renders one slot span per strum token', async () => {

@@ -84,6 +84,9 @@ That [G]saved a wretch like [D]me
 `time`: 4/4 (default), 3/4 or 6/8. In 6/8, `bpm` counts dotted-quarter beats.
 `strum`: one token per eighth note for one bar (8 for 4/4, 6 for 3/4 and 6/8). D = down, U = up, - = rest.
 
+Bar lines in a lyric section give its bar timing for play-along. The page does not show them.
+Their chord order must match the lyric chords (a run of one chord counts once).
+
 Chords-only song (for copyrighted songs). One chord per bar:
 
 ```

@@ -797,12 +797,19 @@ button.is-tapped {
   color: var(--primary-text);
 }
 
-/* Play-along: the bar, or the chord in a split bar, that plays now */
-.bar.is-now:not(.bar-split),
-.bar-chord.is-now {
+/* Play-along: the bar or chord that plays now, and its lyric line */
+.bar.is-now,
+.bar-chord.is-now,
+button.chord-name.is-now {
   background: var(--primary);
   color: var(--primary-text);
   box-shadow: var(--shadow);
+}
+
+.lyric-line.is-now {
+  border-radius: var(--radius);
+  background: var(--selected-bg);
+  box-shadow: 0 0 0 var(--size-half) var(--selected-bg);
 }
 
 /* Chord library: 4 per row, 3 on iPad portrait, 2 on phones */

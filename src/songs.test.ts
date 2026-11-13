@@ -72,6 +72,18 @@ describe('songs', () => {
     expect(getSong(slug)?.time).toBe(time);
   });
 
+  // Play-along steps through the timing and lights the lyric chords in turn
+  it('learner song sections have bar timing in the same chord order as the lyrics', () => {
+    const runs = (cs: string[]) => cs.filter((c, i) => c !== cs[i - 1]);
+    for (const song of learnerSongs) {
+      for (const s of song.sections) {
+        const lyric = s.lines.flatMap((l) => ('segments' in l ? l.segments.flatMap((g) => (g.chord ? [g.chord] : [])) : []));
+        const bars = (s.timing ?? []).flatMap((b) => b.split(' '));
+        expect(runs(bars), `${song.slug} ${s.label}`).toEqual(runs(lyric));
+      }
+    }
+  });
+
   it('learner songs have lyrics', () => {
     for (const song of learnerSongs) expect(hasLyrics(song), song.slug).toBe(true);
   });

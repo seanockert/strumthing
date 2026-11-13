@@ -1,7 +1,7 @@
 // Song page: Play, Slow / Normal, strum preview, Chords / Click.
-// Play on a bar-line song: 1 bar of clicks, then each bar in order. The bar lights up, the panel
-// shows its chord, and the strum pattern plays it (Chords) or only the click plays (Click).
-// Play on a lyric song: metronome + auto-scroll.
+// Play on a song with bar timing: 1 bar of clicks, then each bar in order. The chord lights up, the panel
+// shows it, and the strum pattern plays it (Chords) or only the click plays (Click).
+// Play on a song with no bar timing: metronome + auto-scroll.
 // Strum: one [data-slot] span per eighth note for one bar, data-stroke D, U or - (rest).
 // data-time: 4/4, 3/4 or 6/8. In 6/8, bpm counts dotted-quarter beats (3 eighths).
 (() => {
@@ -13,11 +13,13 @@
   box.hidden = play.hidden = false;
 
   const slots = [...box.querySelectorAll('.strum [data-slot]')];
-  // [data-bar]: one bar box in song order. Its chords: 1, or 2 for a split bar.
-  const bars = [...document.querySelectorAll('[data-bar]')].map((el) => ({
-    el,
-    chords: [el, ...el.querySelectorAll('[data-strum]')].map((x) => x.dataset.strum).filter(Boolean),
-  }));
+  // Bars in song order. Each bar: its chords (1 or 2), with the chord button to light.
+  // Bar-line songs: [data-bar] boxes. Lyric songs: data-timing on each section gives the
+  // data-change number of the lyric chord for each chord in each bar.
+  const part = (el) => ({ key: el?.dataset.strum, el });
+  const bars = [...document.querySelectorAll('[data-bar]')].map((el) => (el.dataset.strum ? [el] : [...el.children]).map(part));
+  for (const s of document.querySelectorAll('[data-timing]'))
+    for (const bar of JSON.parse(s.dataset.timing)) bars.push(bar.map((k) => part(document.querySelector(`[data-change="${k}"]`))));
   const base = Number(box.dataset.bpm) || 80;
   const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2]; // per bar, per beat
   const perBar = beats * eighths;
@@ -35,6 +37,7 @@
   let speed = saved('speed') === 'normal' ? 'normal' : 'slow';
   let sound = saved('sound') === 'click' ? 'click' : 'chords';
   let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode, row;
+  let lit = [];
   let pauseUntil = 0;
   const bpm = () => (speed === 'slow' ? Math.round(base * 0.7) : base);
   const eighth = () => 60 / bpm() / eighths;
@@ -80,14 +83,14 @@
     at(t, () => mode === 'strum' && slots.forEach((x) => x.classList.toggle('is-now', x === el)));
   };
 
-  // Light bar b, show its chord, keep its row in view (not for 2s after a manual scroll).
-  const showBar = (b, key) => {
-    bars.forEach((x, n) => {
-      x.el.classList.toggle('is-now', n === b);
-      for (const c of x.el.children) c.classList.toggle('is-now', n === b && c.dataset.strum === key); // split bar
-    });
+  // Light a chord and its lyric line, show the chord, keep its row in view (not for 2s after a manual scroll).
+  const unlight = () => lit.splice(0).forEach((x) => x.classList.remove('is-now'));
+  const light = ({ key, el }) => {
+    unlight();
+    lit = [el, el.closest('.lyric-line')].filter(Boolean);
+    lit.forEach((x) => x.classList.add('is-now'));
     window.chordPanel?.pick(key);
-    const r = bars[b].el.closest('.bars');
+    const r = el.closest('.bars, .lyric-line');
     if (r === row) return;
     row = r;
     if (performance.now() < pauseUntil) return;
@@ -100,11 +103,12 @@
     const b = Math.floor(i / perBar) - 1;
     if (b < 0) return;
     const k = i % perBar;
-    const { chords } = bars[b];
-    const part = (n) => Math.floor((n * chords.length) / perBar);
-    const key = chords[part(k)];
-    if (sound === 'chords' && slots.length) stroke(t, slots[k % slots.length].dataset.stroke, svgFor(key));
-    if (k === 0 || part(k) !== part(k - 1)) at(t, () => mode === 'song' && showBar(b, key));
+    const parts = bars[b];
+    const n = (s) => Math.floor((s * parts.length) / perBar);
+    const p = parts[n(k)];
+    if (!p.el) return; // timing does not match the lyrics
+    if (sound === 'chords' && slots.length) stroke(t, slots[k % slots.length].dataset.stroke, svgFor(p.key));
+    if (k === 0 || n(k) !== n(k - 1)) at(t, () => mode === 'song' && light(p));
   };
 
   // Every 25 ms, queue the steps for the next 100 ms
@@ -145,7 +149,7 @@
     box.querySelectorAll('[data-sound]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sound === sound));
   };
 
-  // mode: 'song' (Play, bar-line song), 'beat' (Play, lyric song) or 'strum' (strum preview). One at a time.
+  // mode: 'song' (Play, bar timing), 'beat' (Play, no bar timing) or 'strum' (strum preview). One at a time.
   const start = (m) => {
     stop();
     ctx = window.chordAudio?.context;
@@ -177,7 +181,7 @@
     lock = null;
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
-    bars.forEach((x) => [x.el, ...x.el.children].forEach((c) => c.classList.remove('is-now')));
+    unlight();
     show();
   }
 

@@ -2,24 +2,26 @@ import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import type { Line, Segment, Song, Time } from '../parse';
+import type { Line, Section, Segment, Song, Time } from '../parse';
 import { longestWord } from './SongsPage';
 
 // Tap: strum (audio.js) and select in the panel (panel.js).
-const ChordButton = ({ name, class: cls, bar }: { name: string; class: string; bar?: number }) => (
-  <button type="button" class={cls} data-strum={name} data-bar={bar}>
+type ChordButtonProps = { name: string; class: string; bar?: number; change?: number };
+const ChordButton = ({ name, class: cls, bar, change }: ChordButtonProps) => (
+  <button type="button" class={cls} data-strum={name} data-bar={bar} data-change={change}>
     {name}
   </button>
 );
 
 // Chord sits on top of the first word only, so the rest of the text can wrap.
-const Seg = ({ seg }: { seg: Segment }) => {
+// change: chord change number, for play-along (practice.js).
+const Seg = ({ seg, change }: { seg: Segment; change?: number }) => {
   if (!seg.chord) return <>{seg.text}</>;
   const [, first, rest] = seg.text.match(/^(\S*)([\s\S]*)$/)!;
   return (
     <>
       <span class="seg">
-        <ChordButton name={seg.chord} class="chord-name" />
+        <ChordButton name={seg.chord} class="chord-name" change={change} />
         <span class="seg-text">{first}</span>
       </span>
       {rest}
@@ -40,8 +42,9 @@ const Bar = ({ bar, index }: { bar: string; index: number }) => {
   );
 };
 
-// first: song-order index of the line's first bar.
-const SongLine = ({ line, first }: { line: Line; first: number }) =>
+// first: song-order index of the line's first bar. changes: change number of lyric chords.
+type SongLineProps = { line: Line; first: number; changes: Map<Segment, number> };
+const SongLine = ({ line, first, changes }: SongLineProps) =>
   'bars' in line ? (
     // --len: longest chord name. CSS shrinks the row so it fits.
     <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
@@ -52,7 +55,7 @@ const SongLine = ({ line, first }: { line: Line; first: number }) =>
   ) : (
     <p class="lyric-line">
       {line.segments.map((s) => (
-        <Seg seg={s} />
+        <Seg seg={s} change={changes.get(s)} />
       ))}
     </p>
   );
@@ -90,7 +93,7 @@ const Strum = ({ pattern }: { pattern: string }) => (
 );
 
 // Hidden until practice.js runs. Play is outside panel-tools so the grid can place it.
-// bars: bar-line song. Play is play-along, with a Chords / Click choice.
+// bars: the song has bar timing. Play is play-along, with a Chords / Click choice.
 type PracticeProps = { bpm?: number; time?: Time; strum?: string; bars?: boolean };
 export const Practice = ({ bpm = 80, time = '4/4', strum, bars = false }: PracticeProps) => (
   <>
@@ -146,17 +149,46 @@ const ChordPanel = ({ song, list, bars }: { song: Song; list: string[]; bars: bo
   </aside>
 );
 
-export const SongPage = ({ song }: { song: Song }) => {
-  const list = song.chords.filter((k) => chords[k]);
-  // Song-order index of each line's first bar
-  let count = 0;
+// Play-along data.
+// Bar-line songs: song-order index of each line's first bar.
+// Lyric songs: number each chord change in song order. A run of one chord in a section is one change.
+// The first lyric chord of each run gets the number. The section timing gives the number of each chord in each bar.
+const playAlong = (song: Song) => {
+  let bars = 0;
+  let change = 0;
   const first = new Map<Line, number>();
+  const changes = new Map<Segment, number>();
+  const timing = new Map<Section, number[][]>();
   for (const s of song.sections) {
     for (const l of s.lines) {
-      first.set(l, count);
-      if ('bars' in l) count += l.bars.length;
+      first.set(l, bars);
+      if ('bars' in l) bars += l.bars.length;
     }
+    if (!s.timing) continue;
+    let prev: string | undefined;
+    let k = change - 1;
+    for (const l of s.lines) {
+      if ('bars' in l) continue;
+      for (const seg of l.segments) {
+        if (!seg.chord || seg.chord === prev) continue;
+        changes.set(seg, ++k);
+        prev = seg.chord;
+      }
+    }
+    prev = undefined;
+    k = change - 1;
+    timing.set(
+      s,
+      s.timing.map((bar) => bar.split(' ').map((c) => (c === prev ? k : ((prev = c), ++k)))),
+    );
+    change = k + 1;
   }
+  return { first, changes, timing, on: bars > 0 || timing.size > 0 };
+};
+
+export const SongPage = ({ song }: { song: Song }) => {
+  const list = song.chords.filter((k) => chords[k]);
+  const { first, changes, timing, on } = playAlong(song);
   return (
     <Layout title={song.title} bare>
       <div class="song-page">
@@ -181,15 +213,15 @@ export const SongPage = ({ song }: { song: Song }) => {
           </header>
 
           {song.sections.map((s) => (
-            <section class="song-section stack">
+            <section class="song-section stack" data-timing={timing.has(s) ? JSON.stringify(timing.get(s)) : undefined}>
               {s.label && <h2 class="section-label">{s.label}</h2>}
               {s.lines.map((l) => (
-                <SongLine line={l} first={first.get(l)!} />
+                <SongLine line={l} first={first.get(l)!} changes={changes} />
               ))}
             </section>
           ))}
         </article>
-        <ChordPanel song={song} list={list} bars={count > 0} />
+        <ChordPanel song={song} list={list} bars={on} />
       </div>
       <script src="/panel.js" defer></script>
       <script src="/practice.js" defer></script>

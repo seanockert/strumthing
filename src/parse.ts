@@ -2,7 +2,8 @@
 
 export type Segment = { chord?: string; text: string };
 export type Line = { segments: Segment[] } | { bars: string[] };
-export type Section = { label: string; lines: Line[] };
+// timing: bars of a lyric section, for play-along. Not shown.
+export type Section = { label: string; lines: Line[]; timing?: string[] };
 export type Time = '4/4' | '3/4' | '6/8';
 
 // Eighth-note strum slots in one bar.
@@ -96,6 +97,13 @@ export function parse(slug: string, text: string): Song {
   const capo = Number.parseInt(meta.capo, 10);
   const bpm = Number.parseFloat(meta.bpm);
   const time = (Object.hasOwn(barSlots, meta.time ?? '') ? meta.time : '4/4') as Time;
+  // A section with lyrics: its bar lines are timing only
+  for (const s of sections) {
+    if (!s.lines.some((l) => 'segments' in l)) continue;
+    const timing = s.lines.flatMap((l) => ('bars' in l ? l.bars : []));
+    s.lines = s.lines.filter((l) => 'segments' in l);
+    if (timing.length) s.timing = timing;
+  }
   const kept = sections.filter((s) => s.lines.length > 0);
 
   return {
