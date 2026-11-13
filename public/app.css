@@ -15,6 +15,7 @@
   --primary: #0f766e;
   --primary-text: #ffffff;
   --selected-bg: #d2f1ec;
+  --now-tint: color-mix(in srgb, var(--primary) 45%, var(--surface)); /* play-along chord, not filled yet */
   --chord: #0f766e;
   --star: #e0a400;
   --chip-bg: #ece6dc;
@@ -35,6 +36,7 @@
     --primary: #5fd3c4;
     --primary-text: #10201e;
     --selected-bg: #213c38;
+    --now-tint: color-mix(in srgb, var(--primary) 55%, #fff);
     --chord: #7fe0d3;
     --star: #ffd23f;
     --chip-bg: #3a3129;
@@ -883,7 +885,9 @@ button.is-tapped {
 .bar.is-now,
 .bar-chord.is-now,
 button.chord-name.is-now {
-  background: var(--primary);
+  /* practice.js fills the primary colour left to right over the bar, on a light tint */
+  background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 100% 100%,
+    var(--now-tint);
   color: var(--primary-text);
   box-shadow: var(--shadow);
 }

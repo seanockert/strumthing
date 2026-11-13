@@ -16,7 +16,8 @@
   // Bars in song order. Each bar: its chords (1 or 2). Each chord: key, chord button to light, lyric line.
   // Bar-line songs: [data-bar] boxes. Lyric songs: data-timing on each lyric line gives
   // [chord, data-change number] for each chord in each bar. A chord held from the line before has no number
-  // in this line: then the button is the line's first chord when it is the same chord, else none.
+  // in this line: then the button is the line's first chord when it is the same chord, else the button
+  // of the line before (it stays lit until the chord changes).
   const bars = [...document.querySelectorAll('[data-bar]')].map((el) =>
     (el.dataset.strum ? [el] : [...el.children]).map((c) => ({ key: c.dataset.strum, el: c })),
   );
@@ -24,9 +25,15 @@
     const c = line.querySelector('.chord-name');
     return c && !c.dataset.change && c.dataset.strum === key ? c : null;
   };
+  let prev;
   for (const line of document.querySelectorAll('.lyric-line[data-timing]'))
     for (const bar of JSON.parse(line.dataset.timing))
-      bars.push(bar.map(([key, k]) => ({ key, el: line.querySelector(`[data-change="${k}"]`) || held(line, key), line })));
+      bars.push(
+        bar.map(([key, k]) => {
+          const el = line.querySelector(`[data-change="${k}"]`) || held(line, key) || (prev?.key === key ? prev.el : null);
+          return (prev = { key, el, line });
+        }),
+      );
   const base = Number(box.dataset.bpm) || 80;
   const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2]; // per bar, per beat
   const perBar = beats * eighths;
@@ -45,6 +52,7 @@
   let sound = saved('sound') === 'click' ? 'click' : 'chords';
   let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode, row;
   let lit = [];
+  let fill;
   let pauseUntil = 0;
   const bpm = () => (speed === 'slow' ? Math.round(base * 0.7) : base);
   const eighth = () => 60 / bpm() / eighths;
@@ -94,11 +102,15 @@
   };
 
   // Light a chord and its lyric line, show the chord, keep its row in view (not for 2s after a manual scroll).
+  // The chord background fills left to right over sec seconds.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const unlight = () => lit.splice(0).forEach((x) => x.classList.remove('is-now'));
-  const light = ({ key, el, line }) => {
+  const light = ({ key, el, line }, sec) => {
     unlight();
     lit = [el, line].filter(Boolean);
     lit.forEach((x) => x.classList.add('is-now'));
+    fill?.cancel();
+    fill = el && !still.matches ? el.animate({ backgroundSize: ['0% 100%', '100% 100%'] }, sec * 1000) : null;
     window.chordPanel?.pick(key);
     const r = line || el.closest('.bars');
     if (r === row) return;
@@ -119,7 +131,8 @@
     const el = slots[k % slots.length];
     if (el) nowSlot(t, el, 'song'); // in Click mode too: he strums to the pattern
     if (el && sound === 'chords') stroke(t, el.dataset.stroke, svgFor(p.key));
-    if (k === 0 || n(k) !== n(k - 1)) at(t, () => mode === 'song' && light(p));
+    const sec = (perBar / parts.length) * eighth();
+    if (k === 0 || n(k) !== n(k - 1)) at(t, () => mode === 'song' && light(p, sec));
   };
 
   // Every 25 ms, queue the steps for the next 100 ms
@@ -193,6 +206,7 @@
     lock = null;
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
+    fill?.cancel();
     unlight();
     show();
   }

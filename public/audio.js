@@ -1,4 +1,6 @@
 // Chord audio: Karplus-Strong plucked strings. No sample files.
+// Guitar sound: pick position comb on the pluck, guitar body resonances, a new pluck stops the old note
+// on the same string, and small random changes in timing and level.
 // Taps:
 // - .string-hit[data-string=n] in svg[data-frets]: pluck string n. Hold and swipe to pluck each string the pointer crosses.
 // - [data-strum=G]: strum the first svg[data-chord=G] on the page.
@@ -11,8 +13,12 @@
   const OPEN = [40, 45, 50, 55, 59, 64]; // E A D G B E
   const GAP = 0.035; // strum gap in seconds
   const LEN = 1.6; // note length in seconds
+  const VARIANTS = 3; // buffers for each note: each pluck is a little different
+  const PICK = 0.14; // pick position, part of the string length from the bridge
   const cache = new Map();
+  const voices = []; // ringing note on each string: { src, vol }
   let ctx, out;
+  let held = []; // plays asked for before the context runs: { fn, at }
 
   // MIDI note for a string, or null when muted.
   const noteFor = (s, fret, capo = 0) => {
@@ -28,17 +34,58 @@
       // Play with the iPad silent switch on.
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // iOS starts the context only after a touchend or click. Play what came in the last second.
+      ctx.onstatechange = () => {
+        if (ctx.state !== 'running') return;
+        const now = performance.now();
+        held.splice(0).forEach((h) => now - h.at < 1000 && h.fn());
+      };
       out = ctx.createGain();
       out.gain.value = 0.5;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 5000;
+      // Guitar body: air (~100 Hz) and top plate (~200, ~400 Hz) resonances, softer top end.
+      const eq = [
+        ['peaking', 100, 3, 5],
+        ['peaking', 210, 2.5, 4],
+        ['peaking', 420, 2, 2],
+        ['highshelf', 3500, 0, -5],
+        ['lowpass', 6000, 0.7, 0],
+      ].map(([type, f, Q, g]) => {
+        const b = ctx.createBiquadFilter();
+        b.type = type;
+        b.frequency.value = f;
+        if (Q) b.Q.value = Q;
+        b.gain.value = g;
+        return b;
+      });
       const comp = ctx.createDynamicsCompressor(); // stop clipping on strums
-      out.connect(lp).connect(comp).connect(ctx.destination);
+      eq.reduce((a, b) => a.connect(b), out).connect(comp).connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    // iOS can also be 'interrupted'
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
+
+  // Run fn now if the context runs, else when it starts.
+  const ready = (fn) => {
+    ensure();
+    if (ctx.state === 'running') fn();
+    else held.push({ fn, at: performance.now() });
+  };
+
+  // iOS unlock: start the context in a touchend or click and play a silent sample.
+  const unlock = () => {
+    ensure();
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    src.connect(ctx.destination);
+    src.start();
+    if (ctx.state === 'running') {
+      removeEventListener('touchend', unlock, true);
+      removeEventListener('click', unlock, true);
+    }
+  };
+  addEventListener('touchend', unlock, true);
+  addEventListener('click', unlock, true);
 
   // Render one plucked note into a buffer.
   function render(midi) {
@@ -52,7 +99,12 @@
     const buf = ctx.createBuffer(1, len, sr);
     const y = buf.getChannelData(0);
     // Noise burst, low-passed once for a softer steel-string pick.
-    for (let i = 0, prev = 0; i <= N + 1; i++) y[i] = prev = 0.6 * (Math.random() * 2 - 1) + 0.4 * prev;
+    const x = new Float32Array(N + 2);
+    for (let i = 0, prev = 0; i < x.length; i++) x[i] = prev = 0.6 * (Math.random() * 2 - 1) + 0.4 * prev;
+    // Pick position: subtract a copy delayed by PICK of the period. This removes the harmonics a pick at
+    // that point cannot start, as on a real string.
+    const P = Math.max(1, Math.round(PICK * N));
+    for (let i = 0; i < x.length; i++) y[i] = x[i] - (i >= P ? x[i - P] : 0);
     // Ring time to -60 dB: ~1.8s for low E, shorter for high notes.
     const t60 = Math.max(1, 1.8 - (midi - 40) * 0.02);
     const decay = 0.001 ** (1 / (freq * t60));
@@ -65,24 +117,41 @@
     return buf;
   }
 
-  function pluck(midi, when = 0, gain = 1) {
-    ensure();
-    if (!cache.has(midi)) cache.set(midi, render(midi));
+  // Play a note. s: string index. A new note on string s stops its old note, as a pick or finger does.
+  function pluck(midi, when = 0, gain = 1, s = null) {
+    if (!ctx || ctx.state !== 'running') return ready(() => pluck(midi, when, gain, s));
+    if (!cache.has(midi)) cache.set(midi, Array.from({ length: VARIANTS }, () => render(midi)));
+    const t = Math.max(when, ctx.currentTime);
+    const old = s != null && voices[s];
+    if (old) {
+      old.vol.gain.setTargetAtTime(0, t, 0.012);
+      old.src.stop(t + 0.1);
+    }
     const src = ctx.createBufferSource();
     const vol = ctx.createGain();
-    src.buffer = cache.get(midi);
+    const bufs = cache.get(midi);
+    src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     vol.gain.value = gain;
     src.connect(vol).connect(out);
-    src.start(Math.max(when, ctx.currentTime));
+    src.start(t);
+    if (s != null) {
+      const v = (voices[s] = { src, vol });
+      src.onended = () => voices[s] === v && (voices[s] = null);
+    }
   }
 
   // frets: low to high, null or 'x' = muted. up = play high to low.
   function strum(frets, capo = 0, { up = false, gain = 1, when = 0 } = {}) {
-    ensure();
+    if (!ctx || ctx.state !== 'running') return ready(() => strum(frets, capo, { up, gain, when }));
     const start = Math.max(when, ctx.currentTime + 0.01);
-    const notes = frets.map((f, s) => noteFor(s, f, capo)).filter((n) => n != null);
+    const notes = frets.map((f, s) => [noteFor(s, f, capo), s]).filter(([n]) => n != null);
     if (up) notes.reverse();
-    notes.forEach((n, k) => pluck(n, start + GAP * k, gain));
+    // A hand is not exact: vary each string's time and level a little.
+    let t = start;
+    notes.forEach(([n, s]) => {
+      pluck(n, t, gain * (0.85 + 0.15 * Math.random()), s);
+      t += GAP * (0.8 + 0.4 * Math.random());
+    });
   }
 
   function flash(el, cls, ms) {
@@ -137,7 +206,7 @@
   function pluckString(svg, s) {
     const n = noteFor(s, parseFrets(svg.dataset.frets)[s], svg.dataset.capo);
     if (n == null) return;
-    pluck(n);
+    pluck(n, 0, 1, s);
     const g = stringEl(svg, s);
     if (!g) return;
     flash(g, 'is-playing', 250);
@@ -204,8 +273,6 @@
   document.addEventListener('pointercancel', endSwipe);
   // Keyboard: click with detail 0.
   document.addEventListener('click', (e) => e.detail === 0 && onTap(e));
-  // iOS counts touchend as a user gesture, not pointerdown: resume there too.
-  document.addEventListener('touchend', () => ctx && ctx.state === 'suspended' && ctx.resume());
 
   window.chordAudio = {
     strum,
