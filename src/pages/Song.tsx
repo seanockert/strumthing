@@ -194,7 +194,7 @@ export const SongPage = ({ song }: { song: Song }) => {
   const list = song.chords.filter((k) => chords[k]);
   const { first, changes, timing, on } = playAlong(song);
   return (
-    <Layout title={song.title} bare>
+    <Layout title={song.title} bare awake>
       <div class="song-page">
         <article class="song">
           <header class="song-header">

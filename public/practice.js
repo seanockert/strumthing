@@ -51,7 +51,7 @@ export default (signal) => {
   };
   let speed = saved('speed') === 'normal' ? 'normal' : 'slow';
   let sound = saved('sound') === 'click' ? 'click' : 'chords';
-  let ctx, bus, timer, next, step, job, raf, last, pos, lock, mode, row;
+  let ctx, bus, timer, next, step, job, raf, last, pos, mode, row;
   let lit = [];
   let fill;
   let pauseUntil = 0;
@@ -163,9 +163,6 @@ export default (signal) => {
   addEventListener('touchstart', hold, { passive: true, signal });
   addEventListener('wheel', hold, { passive: true, signal });
 
-  // Keep the screen on while playing
-  const wake = () => navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {});
-
   const show = () => {
     document.documentElement.classList.toggle('is-playing', mode === 'song');
     play.textContent = playing() ? 'Stop' : 'Play';
@@ -192,7 +189,6 @@ export default (signal) => {
     step = 0;
     tick();
     timer = setInterval(tick, 25);
-    if (m !== 'strum') wake();
     if (m === 'beat') (last = 0), (raf = requestAnimationFrame(scroll));
     show();
   };
@@ -203,8 +199,6 @@ export default (signal) => {
     clearInterval(timer);
     bus.disconnect(); // cut clicks that are already queued
     cancelAnimationFrame(raf);
-    lock?.release().catch(() => {});
-    lock = null;
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
     fill?.cancel();
@@ -222,7 +216,6 @@ export default (signal) => {
     if (b.dataset.sound) save('sound', (sound = b.dataset.sound));
     show();
   });
-  document.addEventListener('visibilitychange', () => playing() && !document.hidden && wake(), { signal });
   addEventListener('pagehide', stop, { signal });
   signal.addEventListener('abort', stop);
   show();

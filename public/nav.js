@@ -5,6 +5,7 @@
 // history.state: { from: path of the page before, y: scroll position to restore }.
 let page;
 let path = location.pathname; // page on show. Back or forward to the same path is a jump in the page.
+const depth = (p) => (p.startsWith('/songs/') ? 2 : 1); // tabs = 1, a song = 2
 
 async function start() {
   page = new AbortController();
@@ -23,13 +24,26 @@ async function go(url, push, y = 0) {
   }
   history.scrollRestoration = 'manual'; // go() puts the scroll back. Not before: a reload keeps it.
   if (push) history.pushState({ from: location.pathname }, '', url);
-  page.abort();
-  path = location.pathname;
-  document.title = doc.title;
-  document.body.replaceWith(doc.body); // its scripts do not run: start() runs the page scripts
-  await start(); // first: page scripts can change the height (song-list.js)
-  const target = !push || !location.hash ? null : document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  target ? target.scrollIntoView() : scrollTo(0, y);
+  const d = depth(location.pathname) - depth(path);
+  let done;
+  const update = async () => {
+    done = true;
+    page.abort();
+    path = location.pathname;
+    document.title = doc.title;
+    document.body.replaceWith(doc.body); // its scripts do not run: start() runs the page scripts
+    dispatchEvent(new Event('pagechange')); // pwa.js: screen wake lock
+    await start(); // first: page scripts can change the height (song-list.js)
+    const target = !push || !location.hash ? null : document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    target ? target.scrollIntoView() : scrollTo(0, y);
+  };
+  // Slide like iOS (app.css): into a song = push, back to a tab = pop, tab to tab = fade.
+  // Old browsers: no startViewTransition, or it throws on the types form. Then no animation.
+  try {
+    await document.startViewTransition({ update, types: d ? [d > 0 ? 'push' : 'pop'] : [] }).updateCallbackDone;
+  } catch {
+    if (!done) await update();
+  }
 }
 
 document.addEventListener('click', (e) => {
