@@ -23,7 +23,8 @@ const Seg = ({ seg, change }: { seg: Segment; change?: number }) => {
     <>
       <span class="seg">
         <ChordButton name={seg.chord} class="chord-name" change={change} />
-        <span class="seg-text">{first}</span>
+        {/* No word under the chord (chord after the last word): keep the chord above the text line */}
+        <span class="seg-text">{first || '\u00a0'}</span>
       </span>
       {rest}
     </>
@@ -31,7 +32,7 @@ const Seg = ({ seg, change }: { seg: Segment; change?: number }) => {
 };
 
 // data-bar: index in song order, for play-along (practice.js).
-const Bar = ({ bar, index }: { bar: string; index: number }) => {
+const Bar = ({ bar, index }: { bar: string; index?: number }) => {
   const names = bar.split(' ');
   if (names.length === 1) return <ChordButton name={names[0]} class="bar" bar={index} />;
   return (
@@ -45,13 +46,13 @@ const Bar = ({ bar, index }: { bar: string; index: number }) => {
 
 // first: song-order index of the line's first bar. changes: change number of lyric chords.
 // timing: for each bar of a lyric line, [chord, change number] for each chord in it.
-type SongLineProps = { line: Line; first: number; changes: Map<Segment, number>; timing?: [string, number][][] };
+type SongLineProps = { line: Line; first?: number; changes: Map<Segment, number>; timing?: [string, number][][] };
 const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
   'bars' in line ? (
     // --len: longest chord name. CSS shrinks the row so it fits.
     <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
       {line.bars.map((b, i) => (
-        <Bar bar={b} index={first + i} />
+        <Bar bar={b} index={first === undefined ? undefined : first + i} />
       ))}
     </div>
   ) : (
@@ -150,7 +151,10 @@ const ChordPanel = ({ song, list, bars }: { song: Song; list: string[]; bars: bo
 // Bar-line songs: song-order index of each line's first bar.
 // Lyric songs: number each chord change in song order. A run of one chord in a section is one change.
 // The first lyric chord of each run gets the number. Each line's timing gives the chord and number for each bar.
+// A lyric line with no timing (pasted sheet): no play-along. Play is the metronome and auto-scroll.
 const playAlong = (song: Song) => {
+  const timed = song.sections.every((s) => s.lines.every((l) => 'bars' in l || l.timing));
+  if (!timed) return { first: new Map<Line, number>(), changes: new Map<Segment, number>(), timing: new Map<Line, [string, number][][]>(), on: false };
   let bars = 0;
   let change = 0;
   const first = new Map<Line, number>();
@@ -220,7 +224,7 @@ export const SongPage = ({ song }: { song: Song }) => {
             <section class="song-section stack">
               {s.label && <h2 class="section-label">{s.label}</h2>}
               {s.lines.map((l) => (
-                <SongLine line={l} first={first.get(l)!} changes={changes} timing={timing.get(l)} />
+                <SongLine line={l} first={first.get(l)} changes={changes} timing={timing.get(l)} />
               ))}
             </section>
           ))}

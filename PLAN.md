@@ -86,6 +86,28 @@ That [G]saved a wretch like [D]me
 In a lyric section, a bar line gives the bars of the lyric line below it, for play-along. The page does not show it.
 Every lyric line has one. Its chord order must match the line's chords (a chord held from the line before is not a new chord).
 
+Pasted chord sheet (the common web format). The user pastes it under the tags of a `.cho` file. Tags still work.
+
+```
+{title: Some Song}
+{capo: 2}
+
+[Verse 1]
+G             D
+Words of the first line
+     Em           C
+  words of the next line
+
+Chorus:
+G  D  Em  C  x2
+```
+
+- A line with only chord names, then a lyric line: each chord goes on the character below it. A chord above a space moves to the next word.
+- A chord line with no lyric line below it shows as bars, one chord per bar. `x2` at the end shows the line 2 times.
+- `[Verse]`, `[Chorus 2]` or `Verse:` on its own line starts a section. `[G]` on its own line is a chord.
+- A chord that is not in `src/chords.ts` shows its name only: no diagram, no sound.
+- A song with a lyric line that has no `|` bar line above it has no play-along. Play is the metronome and auto-scroll.
+
 Chords-only song (for copyrighted songs). One chord per bar:
 
 ```
