@@ -227,10 +227,10 @@ export const SongPage = ({ song }: { song: Song }) => {
         </article>
         <ChordPanel song={song} list={list} bars={on} />
       </div>
-      <script src="/panel.js" defer></script>
-      <script src="/practice.js" defer></script>
-      <script type="module" src="/stars.js"></script>
-      <script type="module" src="/back.js"></script>
+      <script type="module" data-page src="/panel.js"></script>
+      <script type="module" data-page src="/practice.js"></script>
+      <script type="module" data-page src="/stars.js"></script>
+      <script type="module" data-page src="/back.js"></script>
     </Layout>
   );
 };

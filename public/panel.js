@@ -1,6 +1,6 @@
 // Song page chord panel: show the picked chord, flash tapped chords, fold / open.
-// API: window.chordPanel = { pick(key) }. practice.js calls it in play-along.
-(() => {
+// API: window.chordPanel = { pick(key) }. practice.js calls it in play-along. Page script (nav.js).
+export default (signal) => {
   const panel = document.querySelector('.chord-panel');
   if (!panel) return;
   const cards = [...panel.querySelectorAll('[data-chord-card]')];
@@ -14,16 +14,20 @@
     panel.querySelectorAll('.panel-name').forEach((b) => b.setAttribute('aria-pressed', b.dataset.strum === key));
   };
   // Lyric and bar chords flash once. Only the panel keeps a selection.
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-strum]');
-    if (!b) return;
-    pick(b.dataset.strum);
-    if (b.closest('.panel-name')) return;
-    b.classList.remove('is-tapped');
-    void b.offsetWidth; // restart the animation
-    b.classList.add('is-tapped');
-  });
-  document.addEventListener('animationend', (e) => e.target.classList?.remove('is-tapped'));
+  document.addEventListener(
+    'click',
+    (e) => {
+      const b = e.target.closest('[data-strum]');
+      if (!b) return;
+      pick(b.dataset.strum);
+      if (b.closest('.panel-name')) return;
+      b.classList.remove('is-tapped');
+      void b.offsetWidth; // restart the animation
+      b.classList.add('is-tapped');
+    },
+    { signal },
+  );
+  document.addEventListener('animationend', (e) => e.target.classList?.remove('is-tapped'), { signal });
   pick(cards[0]?.dataset.chordCard);
 
   // Fold / open the docked panel (portrait or narrow). Folded: chord names and Play only. Saved.
@@ -57,15 +61,19 @@
     drag = { id: e.pointerId, y: e.clientY, dy: 0 };
     dragged = false;
   });
-  document.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    drag.dy = e.clientY - drag.y;
-    if (Math.abs(drag.dy) > 8) dragged = true;
-    // Follow the finger the way that changes the panel. Resist the other way.
-    const changes = drag.dy > 0 !== folded();
-    panel.style.transition = 'none';
-    panel.style.transform = `translateY(${drag.dy * (changes ? 0.6 : 0.15)}px)`;
-  });
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.dy = e.clientY - drag.y;
+      if (Math.abs(drag.dy) > 8) dragged = true;
+      // Follow the finger the way that changes the panel. Resist the other way.
+      const changes = drag.dy > 0 !== folded();
+      panel.style.transition = 'none';
+      panel.style.transform = `translateY(${drag.dy * (changes ? 0.6 : 0.15)}px)`;
+    },
+    { signal },
+  );
   const endDrag = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const { dy } = drag;
@@ -75,8 +83,8 @@
     panel.style.transition = '';
     panel.style.transform = '';
   };
-  document.addEventListener('pointerup', endDrag);
-  document.addEventListener('pointercancel', endDrag);
+  document.addEventListener('pointerup', endDrag, { signal });
+  document.addEventListener('pointercancel', endDrag, { signal });
   hideBtn.addEventListener('click', () => {
     if (!dragged) animateFold(!folded());
     dragged = false;
@@ -84,4 +92,4 @@
   fold(localStorage.getItem('panel-folded') === '1');
 
   window.chordPanel = { pick };
-})();
+};

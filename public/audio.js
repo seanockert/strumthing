@@ -30,18 +30,22 @@
 
   const parseFrets = (str) => String(str || '').split(',').map((v) => (v.trim() === 'x' ? null : Number(v)));
 
+  // Make the context in the first touch, not at page load: iOS ignores audioSession.type set before a
+  // touch, and the silent switch then mutes all sound. Resume it if it is not running.
   function ensure() {
     if (!ctx) {
       // Play with the iPad silent switch on.
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       warm = 0.15; // it can start running at once, with no state change
-      // iOS starts the context only after a pointerup, touchend or click. Play what came in the last second.
+      // iOS starts the context only after a tap, not a swipe. A tap starts it in ~0.2s: play what came in
+      // the last 0.5s. Older plays are from a swipe. Drop them: else they all play at once on the next tap.
       ctx.onstatechange = () => {
         if (ctx.state !== 'running') return;
         warm = ctx.currentTime + 0.15;
         const now = performance.now();
-        held.splice(0).forEach((h) => now - h.at < 1000 && h.fn());
+        held.splice(0).forEach((h) => now - h.at < 500 && h.fn());
+        document.querySelector('.sound-hint')?.remove();
       };
       out = ctx.createGain();
       out.gain.value = 0.5;
@@ -63,31 +67,36 @@
       const comp = ctx.createDynamicsCompressor(); // stop clipping on strums
       eq.reduce((a, b) => a.connect(b), out).connect(comp).connect(ctx.destination);
     }
-    // iOS can also be 'interrupted'
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume().catch(() => {}); // iOS can also be 'interrupted'
     return ctx;
   }
 
   // Run fn now if the context runs, else when it starts.
   const ready = (fn) => {
-    ensure();
-    if (ctx.state === 'running') fn();
+    if (ensure().state === 'running') fn();
     else held.push({ fn, at: performance.now() });
   };
 
-  // iOS unlock: start the context in a pointerup, touchend or click and play a silent sample.
+  // iOS unlock: resume in an event iOS lets start audio, and play a silent sample.
   const unlock = () => {
-    ensure();
-    const src = ctx.createBufferSource();
+    if (ctx?.state === 'running') return;
+    const src = ensure().createBufferSource();
     src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
     src.connect(ctx.destination);
     src.start();
-    if (ctx.state === 'running') {
-      for (const e of UNLOCK) removeEventListener(e, unlock, true);
-    }
   };
-  const UNLOCK = ['pointerup', 'touchend', 'click']; // events iOS lets start audio
-  for (const e of UNLOCK) addEventListener(e, unlock, true);
+  for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, unlock, true);
+
+  // A swipe cannot start audio on iOS. After a silent swipe, ask for a tap.
+  const hint = () => {
+    if (ctx.state === 'running' || document.querySelector('.sound-hint')) return;
+    const el = document.createElement('div');
+    el.className = 'sound-hint';
+    el.setAttribute('role', 'status');
+    el.textContent = 'Tap to turn on sound';
+    document.body.append(el);
+    setTimeout(() => el.remove(), 4000);
+  };
 
   // Render one plucked note into a buffer.
   function render(midi) {
@@ -227,7 +236,7 @@
     return hit ? Number(hit.dataset.string) : null;
   }
 
-  // Active swipe: { svg, id: pointerId, s: last string or null }.
+  // Active swipe: { svg, id: pointerId, s: last string or null, moved: crossed a string }.
   let swipe = null;
 
   function onMove(e) {
@@ -241,6 +250,7 @@
     }
     if (s != null) pluckString(swipe.svg, s);
     swipe.s = s;
+    swipe.moved = true;
   }
 
   function onTap(e) {
@@ -270,7 +280,11 @@
 
   document.addEventListener('pointerdown', onTap);
   document.addEventListener('pointermove', onMove);
-  const endSwipe = (e) => swipe && e.pointerId === swipe.id && (swipe = null);
+  const endSwipe = (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    if (swipe.moved) setTimeout(hint, 300); // a tap starts the audio in this time
+    swipe = null;
+  };
   document.addEventListener('pointerup', endSwipe);
   document.addEventListener('pointercancel', endSwipe);
   // Keyboard: click with detail 0.

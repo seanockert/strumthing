@@ -21,6 +21,7 @@ export const Layout = ({ title, active, bare, children }: Props) => html`<!docty
       <link rel="stylesheet" href="/app.css" />
       <script src="/audio.js" defer></script>
       <script src="/pwa.js" defer></script>
+      <script type="module" src="/nav.js"></script>
     </head>
     <body>
       {!bare && (

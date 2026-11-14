@@ -15,6 +15,7 @@ export const ASSETS = [
   '/tuner.js',
   '/pwa.js',
   '/back.js',
+  '/nav.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/apple-touch-icon.png',

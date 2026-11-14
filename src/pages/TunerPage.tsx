@@ -39,6 +39,6 @@ export const TunerPage = () => (
         ))}
       </div>
     </section>
-    <script type="module" src="/tuner.js"></script>
+    <script type="module" data-page src="/tuner.js"></script>
   </Layout>
 );

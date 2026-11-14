@@ -58,7 +58,7 @@ export const SongsPage = () => (
     </section>
     <Group title="Learner songs" id="grid-learner" list={learnerSongs} />
     <Group title="Pop songs" id="grid-pop" list={popSongs} />
-    <script type="module" src="/song-list.js"></script>
-    <script type="module" src="/stars.js"></script>
+    <script type="module" data-page src="/song-list.js"></script>
+    <script type="module" data-page src="/stars.js"></script>
   </Layout>
 );

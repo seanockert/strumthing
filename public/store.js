@@ -27,8 +27,8 @@ try {
   localStorage.removeItem('can-play-filter');
 } catch {}
 
-// Run fn now, and again when the back button shows a cached page.
-export function onShow(fn) {
+// Run fn now, and again when the back button shows a cached page, until signal aborts.
+export function onShow(fn, signal) {
   fn();
-  window.addEventListener('pageshow', (e) => e.persisted && fn());
+  window.addEventListener('pageshow', (e) => e.persisted && fn(), { signal });
 }

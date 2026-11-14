@@ -4,7 +4,8 @@
 // Play on a song with no bar timing: metronome + auto-scroll.
 // Strum: one [data-slot] span per eighth note for one bar, data-stroke D, U or - (rest).
 // data-time: 4/4, 3/4 or 6/8. In 6/8, bpm counts dotted-quarter beats (3 eighths).
-(() => {
+// Page script (nav.js): stops when the page goes.
+export default (signal) => {
   const panel = document.querySelector('.chord-panel');
   const box = document.getElementById('practice-controls');
   if (!panel || !box) return;
@@ -159,8 +160,8 @@
   };
   // Taps on the panel are not scrolls
   const hold = (e) => panel.contains(e.target) || (pauseUntil = performance.now() + 2000);
-  addEventListener('touchstart', hold, { passive: true });
-  addEventListener('wheel', hold, { passive: true });
+  addEventListener('touchstart', hold, { passive: true, signal });
+  addEventListener('wheel', hold, { passive: true, signal });
 
   // Keep the screen on while playing
   const wake = () => navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {});
@@ -221,7 +222,8 @@
     if (b.dataset.sound) save('sound', (sound = b.dataset.sound));
     show();
   });
-  document.addEventListener('visibilitychange', () => playing() && !document.hidden && wake());
-  addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => playing() && !document.hidden && wake(), { signal });
+  addEventListener('pagehide', stop, { signal });
+  signal.addEventListener('abort', stop);
   show();
-})();
+};

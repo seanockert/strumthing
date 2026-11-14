@@ -6,19 +6,20 @@
   --size-base: 0.75rem;
   --size-2x: 1.5rem;
   --size-4x: 3rem;
-  --bg: #fff8ee;
-  --surface: #ffffff;
-  --text: #1f1a14;
-  --muted: #6b6157;
-  --line: #e6dccd;
+  --bg: hsl(35, 100%, 97%);
+  --bg-trans: hsla(35, 100%, 97% 0.8);
+  --surface: hsl(0, 0%, 100%);
+  --text: hsl(33, 22%, 10%);
+  --muted: hsl(30, 10%, 38%);
+  --line: hsl(36, 33%, 85%);
   /* 3 levels: primary = main action (filled). selected = picked item (tint + ring). neutral = surface. */
   --primary: #0f766e;
-  --primary-text: #ffffff;
-  --selected-bg: #d2f1ec;
+  --primary-text: hsl(0, 0%, 100%);
+  --selected-bg: hsl(170, 53%, 88%);
   --now-tint: color-mix(in srgb, var(--primary) 45%, var(--surface)); /* play-along chord, not filled yet */
-  --chord: #0f766e;
-  --star: #e0a400;
-  --chip-bg: #ece6dc;
+  --chord: hsl(175, 77%, 26%);
+  --star: hsl(44, 100%, 44%);
+  --chip-bg: hsl(37, 30%, 89%);
   --radius: 1rem;
   --tap: 56px;
   --shadow: 0 2px 0 var(--line);
@@ -28,18 +29,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1712;
-    --surface: #2a231c;
-    --text: #fbf5ec;
-    --muted: #b8ab9c;
-    --line: #42382e;
-    --primary: #5fd3c4;
-    --primary-text: #10201e;
-    --selected-bg: #213c38;
+    --bg: hsl(30, 22%, 9%);
+    --surface: hsl(30, 20%, 14%);
+    --text: hsl(36, 65%, 95%);
+    --muted: hsl(32, 16%, 67%);
+    --line: hsl(30, 18%, 22%);
+    --primary: hsl(172, 57%, 60%);
+    --primary-text: hsl(173, 33%, 9%);
+    --selected-bg: hsl(171, 29%, 18%);
     --now-tint: color-mix(in srgb, var(--primary) 55%, #fff);
-    --chord: #7fe0d3;
-    --star: #ffd23f;
-    --chip-bg: #3a3129;
+    --chord: hsl(172, 61%, 69%);
+    --star: hsl(46, 100%, 62%);
+    --chip-bg: hsl(28, 17%, 19%);
   }
 }
 
@@ -108,6 +109,21 @@ p {
   border: 0;
 }
 
+/* audio.js: after a swipe that iOS did not let play */
+.sound-hint {
+  position: fixed;
+  bottom: calc(var(--size-2x) + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 20;
+  translate: -50% 0;
+  padding: var(--size-base) var(--size-2x);
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
 /* Layout: stack = column, inline = row */
 .stack,
 .stack-2x,
@@ -154,8 +170,8 @@ a {
   top: 0;
   z-index: 10;
   padding: var(--size-half) max(1rem, env(safe-area-inset-left));
-  background: var(--bg);
-  border-bottom: 2px solid var(--line);
+  background: var(--bg-trans);
+  backdrop-filter: blur(4px);
 }
 
 .nav-link {
@@ -167,6 +183,7 @@ a {
   border-radius: 999px;
   font-size: 1.25rem;
   font-weight: 800;
+  justify-content: center;
   text-decoration: none;
 }
 
@@ -1041,6 +1058,12 @@ button.chord-name.is-now {
 
   .chord-picker {
     grid-template-columns: auto repeat(6,  minmax(0, 1fr));
+  }
+
+  .nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    padding: var(--size-half);
   }
 }
 
