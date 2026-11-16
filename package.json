@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8790",
     "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node scripts/song-index.js && tsc --noEmit"
   },
   "repository": {
     "type": "git",

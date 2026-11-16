@@ -32,8 +32,9 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 ## Stack
 
 - **Hono** on Cloudflare Workers. `hono/jsx` for server-rendered pages.
+- **Bun** for packages and scripts: `bun install`, `bun run dev`, `bun run deploy`, `bun run typecheck`.
 - **Workers Static Assets** for CSS, JS, icons, manifest, service worker.
-- **No database in v1.** Songs are `.cho` files in the repo, imported at build time. Add a song = commit + `wrangler deploy`.
+- **No database in v1.** Songs are `.cho` files in the repo, imported at build time. Add or remove a song = add or remove its file in `songs/learner/` or `songs/pop/`, then commit + `wrangler deploy`.
 - **KV** (phase 4 only) if you want to add songs from your phone.
 - **localStorage** for starred songs. One device, so no sync.
 - **Chord data:** `@tombatossals/chords-db` (MIT, check before ship). Copy only the ~30 open chords into `src/chords.ts` to keep the bundle small.
@@ -47,7 +48,7 @@ No API works:
 - Hooktheory API: needs login. Gives progressions, not full songs.
 
 So we write the songs ourselves:
-- **Learner songs** (public domain): full lyrics with chords.
+- **Learner songs** (easy songs a child knows): full lyrics with chords if public domain. Chords and sections only if in copyright.
 - **Pop songs** (Ed Sheeran, Bruno Mars, others): chords, sections, capo, strum and a Listen link only. Chord progressions are fine to store. Lyrics are not. He plays along with the recording.
 - You check pop chord sheets by ear before they go live.
 
@@ -231,13 +232,16 @@ strumthing/
   src/
     index.tsx           # Hono app + routes
     chords.ts           # chord shapes (from chords-db)
-    songs.ts            # imports .cho files, parses, exports Song[]
+    songs.ts            # parses the .cho files, exports Song[]
+    songs.gen.ts        # generated: one import for each .cho file (not in git)
     parse.ts            # ChordPro subset parser
     components/
       Layout.tsx
       ChordDiagram.tsx
       SongCard.tsx
-  songs/*.cho
+  songs/learner/*.cho  # Learner songs group
+  songs/pop/*.cho      # Pop songs group
+  scripts/song-index.js  # writes src/songs.gen.ts
   public/
     styles.css  app.css  *.js  sw.js  manifest.webmanifest  icons/
   wrangler.jsonc
@@ -245,18 +249,19 @@ strumthing/
 ```
 
 Import `.cho` files as text with a wrangler `rules` entry (`type: "Text"`, `globs: ["**/*.cho"]`).
+The wrangler `build` command runs `scripts/song-index.js` before `dev` and `deploy`, and again in dev when `songs/` changes.
+The folder sets the group. The file name sets the slug, so the same name in two folders is an error.
 
 ## Seed songs
 
-**Learner songs** (public domain, full lyrics):
-- Level 1: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Down in the Valley, Twinkle Twinkle, Oh When the Saints, Happy Birthday
-- Level 2: Amazing Grace, Waltzing Matilda, Scarborough Fair
-- Level 3: House of the Rising Sun
+**Learner songs** (easy songs a child knows):
+- Public domain, full lyrics. Level 1: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Twinkle Twinkle, Oh When the Saints, Happy Birthday, If You're Happy and You Know It, Mary Had a Little Lamb, This Old Man, Incy Wincy Spider. Level 2: Waltzing Matilda
+- In copyright, chords only. Level 1: You Are My Sunshine, Kookaburra. Level 2: Home Among the Gumtrees
 
 **Pop songs** (chords only, beginner versions with capo):
 - Ed Sheeran: Perfect, Thinking Out Loud, Photograph, Shape of You (simplified)
 - Bruno Mars: Count on Me, The Lazy Song, Just the Way You Are (simplified)
-- Others: Riptide, Three Little Birds, Horse with No Name, Wonderwall, I'm Yours, Stand By Me
+- Others: Let It Go, Golden, Down Under, Riptide, Three Little Birds, Horse with No Name, Wonderwall, I'm Yours, Stand By Me
 
 ## Build phases
 
