@@ -1,6 +1,7 @@
 // Chord audio: Karplus-Strong plucked strings. No sample files.
-// Guitar sound: bright pick noise with a pick position comb, a guitar body made of decaying resonances
-// (one convolver, with a little room), a little stereo spread, a new pluck stops the old note on the same string, and small random changes in timing and level.
+// Guitar sound: bright pick noise with a pick position comb, a body of short resonances and a little room
+// (one convolver), a small stereo spread, a new pluck stops the old note on the same string, and small
+// random changes in timing and level.
 // Taps:
 // - .string-hit[data-string=n] in svg[data-frets]: pluck string n. Hold and swipe to pluck each string the pointer crosses.
 // - [data-strum=G]: strum the first svg[data-chord=G] on the page.
@@ -50,23 +51,12 @@
       };
       out = ctx.createGain();
       out.gain.value = 0.5;
-      // Softer top end. The body convolver does the rest.
-      const eq = [
-        ['highshelf', 4000, 0, -4],
-        ['lowpass', 7000, 0.7, 0],
-      ].map(([type, f, Q, g]) => {
-        const b = ctx.createBiquadFilter();
-        b.type = type;
-        b.frequency.value = f;
-        if (Q) b.Q.value = Q;
-        b.gain.value = g;
-        return b;
-      });
+      // Softer top end, then the body. The impulse sets its own levels: no normalize.
+      const shelf = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 4000, gain: -4 });
+      const lowpass = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 7000, Q: 0.7 });
+      const body = new ConvolverNode(ctx, { buffer: guitarBody(), disableNormalization: true });
       const comp = ctx.createDynamicsCompressor(); // stop clipping on strums
-      const body = ctx.createConvolver();
-      body.normalize = false; // the impulse sets its own levels
-      body.buffer = guitarBody();
-      eq.reduce((a, b) => a.connect(b), out).connect(body).connect(comp).connect(ctx.destination);
+      out.connect(shelf).connect(lowpass).connect(body).connect(comp).connect(ctx.destination);
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {}); // iOS can also be 'interrupted'
     return ctx;
@@ -100,8 +90,8 @@
   };
 
   // Body modes: [Hz, decay time constant s, boost at the peak (x the direct sound)]. Air (~100 Hz), top
-  // plate (~200, ~400 Hz) and many short higher modes. Short decays: the body colours the string but
-  // does not ring on its own, as a piano soundboard and hall do.
+  // plate (~200, ~400 Hz) and short higher modes. Short decays: the body colours the string but does not
+  // ring on its own. A long ring here sounds like a piano.
   const MODES = [
     [98, 0.06, 1.2], [204, 0.045, 1.4], [292, 0.03, 0.6], [395, 0.03, 1], [550, 0.02, 0.6],
     [720, 0.016, 0.5], [960, 0.012, 0.6], [1250, 0.01, 0.4], [1650, 0.008, 0.4], [2300, 0.006, 0.3],
@@ -114,24 +104,26 @@
     const sr = ctx.sampleRate;
     const len = Math.floor(sr * 0.6);
     const buf = ctx.createBuffer(2, len, sr);
+    const DIRECT = 0.5;
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
-      d[0] = 0.5;
-      // Peak gain of a decaying sine of amp a: a * tau * sr / 2. Scale so the peak boost is g.
+      d[0] = DIRECT;
+      // A decaying sine of amp a has peak gain a * tau * sr / 2. Scale so the boost is g.
       for (const [hz, tau, g] of MODES) {
-        const a = (0.5 * g) / ((tau * sr) / 2);
-        const ph = Math.random() * 6.28; // the two sides differ a little: width
-        for (let i = 0; i < Math.min(len, tau * sr * 7); i++) d[i] += a * Math.exp(-i / sr / tau) * Math.sin(6.283 * hz * i / sr + ph);
+        const a = (DIRECT * g * 2) / (tau * sr);
+        const w = (2 * Math.PI * hz) / sr;
+        // In phase with the direct sound, so modes boost and do not cancel. A little jitter per side: width.
+        const ph = (Math.random() - 0.5) * 0.6;
+        for (let i = 0; i < Math.min(len, tau * sr * 7); i++) d[i] += a * Math.exp(-i / (tau * sr)) * Math.cos(w * i + ph);
       }
-      // Room: noise, decays in ~0.5s, starts after 8ms. Scale by its energy.
-      const r = new Float32Array(len);
-      let e = 0;
+      // Room: noise that starts after 8ms and decays in ~0.5s. Scale by its energy.
+      const room = new Float32Array(len);
       for (let i = Math.floor(sr * 0.008), lp = 0; i < len; i++) {
         lp = 0.5 * (Math.random() * 2 - 1) + 0.5 * lp;
-        r[i] = lp * 0.001 ** (i / sr / 0.5);
-        e += r[i] * r[i];
+        room[i] = lp * 0.001 ** (i / sr / 0.5);
       }
-      for (let i = 0; i < len; i++) d[i] += (ROOM * 0.5 * r[i]) / Math.sqrt(e);
+      const k = (ROOM * DIRECT) / Math.sqrt(room.reduce((e, v) => e + v * v, 0));
+      for (let i = 0; i < len; i++) d[i] += k * room[i];
     }
     return buf;
   }
@@ -185,13 +177,9 @@
     const bufs = cache.get(midi);
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     vol.gain.value = gain;
-    src.connect(vol);
     // Small stereo spread: low strings a little left, high strings a little right.
-    if (s != null && ctx.createStereoPanner) {
-      const pan = ctx.createStereoPanner();
-      pan.pan.value = (s - 2.5) * 0.08;
-      vol.connect(pan).connect(out);
-    } else vol.connect(out);
+    const pan = new StereoPannerNode(ctx, { pan: s == null ? 0 : (s - 2.5) * 0.08 });
+    src.connect(vol).connect(pan).connect(out);
     src.start(t);
     if (s != null) {
       const v = (voices[s] = { src, vol });
