@@ -1,6 +1,6 @@
 // Chord audio: Karplus-Strong plucked strings. No sample files.
-// Guitar sound: pick position comb on the pluck, guitar body resonances, a small room reverb, a little
-// stereo spread, a new pluck stops the old note on the same string, and small random changes in timing and level.
+// Guitar sound: bright pick noise with a pick position comb, a guitar body made of decaying resonances
+// (one convolver, with a little room), a little stereo spread, a new pluck stops the old note on the same string, and small random changes in timing and level.
 // Taps:
 // - .string-hit[data-string=n] in svg[data-frets]: pluck string n. Hold and swipe to pluck each string the pointer crosses.
 // - [data-strum=G]: strum the first svg[data-chord=G] on the page.
@@ -12,10 +12,10 @@
 (() => {
   const OPEN = [40, 45, 50, 55, 59, 64]; // E A D G B E
   const GAP = 0.035; // strum gap in seconds
-  const LEN = 4; // note length in seconds. A steel string rings for some seconds.
-  const VARIANTS = 2; // buffers for each note: each pluck is a little different. Long buffers: keep few.
+  const LEN = 3; // note length in seconds
+  const VARIANTS = 3; // buffers for each note: each pluck is a little different
   const PICK = 0.14; // pick position, part of the string length from the bridge
-  const TRI = 0.7; // level of the triangle pluck shape against the noise
+  const TRI = 0.25; // level of the triangle pluck shape against the noise. More = smoother, like a piano.
   const cache = new Map();
   const voices = []; // ringing note on each string: { src, vol }
   let ctx, out;
@@ -50,13 +50,10 @@
       };
       out = ctx.createGain();
       out.gain.value = 0.5;
-      // Guitar body: air (~100 Hz) and top plate (~200, ~400 Hz) resonances, softer top end.
+      // Softer top end. The body convolver does the rest.
       const eq = [
-        ['peaking', 100, 3, 5],
-        ['peaking', 210, 2.5, 4],
-        ['peaking', 420, 2, 2],
-        ['highshelf', 3500, 0, -5],
-        ['lowpass', 6000, 0.7, 0],
+        ['highshelf', 4000, 0, -4],
+        ['lowpass', 7000, 0.7, 0],
       ].map(([type, f, Q, g]) => {
         const b = ctx.createBiquadFilter();
         b.type = type;
@@ -66,14 +63,10 @@
         return b;
       });
       const comp = ctx.createDynamicsCompressor(); // stop clipping on strums
-      const body = eq.reduce((a, b) => a.connect(b), out);
-      body.connect(comp).connect(ctx.destination);
-      // Small room: send some of the sound to a reverb. It gives depth and a longer tail.
-      const verb = ctx.createConvolver();
-      verb.buffer = room();
-      const wet = ctx.createGain();
-      wet.gain.value = 0.22;
-      body.connect(wet).connect(verb).connect(comp);
+      const body = ctx.createConvolver();
+      body.normalize = false; // the impulse sets its own levels
+      body.buffer = guitarBody();
+      eq.reduce((a, b) => a.connect(b), out).connect(body).connect(comp).connect(ctx.destination);
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {}); // iOS can also be 'interrupted'
     return ctx;
@@ -106,19 +99,39 @@
     setTimeout(() => el.remove(), 4000);
   };
 
-  // Room impulse: stereo noise that decays in ~1.2s, darker over time.
-  function room() {
+  // Body modes: [Hz, decay time constant s, boost at the peak (x the direct sound)]. Air (~100 Hz), top
+  // plate (~200, ~400 Hz) and many short higher modes. Short decays: the body colours the string but
+  // does not ring on its own, as a piano soundboard and hall do.
+  const MODES = [
+    [98, 0.06, 1.2], [204, 0.045, 1.4], [292, 0.03, 0.6], [395, 0.03, 1], [550, 0.02, 0.6],
+    [720, 0.016, 0.5], [960, 0.012, 0.6], [1250, 0.01, 0.4], [1650, 0.008, 0.4], [2300, 0.006, 0.3],
+    [3100, 0.004, 0.25],
+  ];
+  const ROOM = 0.1; // room level against the direct sound
+
+  // Impulse for the guitar body and a small room: direct sound + decaying modes + a short room tail.
+  function guitarBody() {
     const sr = ctx.sampleRate;
-    const len = Math.floor(sr * 1.5);
+    const len = Math.floor(sr * 0.6);
     const buf = ctx.createBuffer(2, len, sr);
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
-      for (let i = 0, lp = 0; i < len; i++) {
-        const t = i / sr;
-        const k = Math.min(0.9, t * 0.8); // more low-pass as the tail goes on
-        lp = (1 - k) * (Math.random() * 2 - 1) + k * lp;
-        d[i] = lp * 0.001 ** (t / 1.2) * Math.min(1, t / 0.005); // 5ms soft start
+      d[0] = 0.5;
+      // Peak gain of a decaying sine of amp a: a * tau * sr / 2. Scale so the peak boost is g.
+      for (const [hz, tau, g] of MODES) {
+        const a = (0.5 * g) / ((tau * sr) / 2);
+        const ph = Math.random() * 6.28; // the two sides differ a little: width
+        for (let i = 0; i < Math.min(len, tau * sr * 7); i++) d[i] += a * Math.exp(-i / sr / tau) * Math.sin(6.283 * hz * i / sr + ph);
       }
+      // Room: noise, decays in ~0.5s, starts after 8ms. Scale by its energy.
+      const r = new Float32Array(len);
+      let e = 0;
+      for (let i = Math.floor(sr * 0.008), lp = 0; i < len; i++) {
+        lp = 0.5 * (Math.random() * 2 - 1) + 0.5 * lp;
+        r[i] = lp * 0.001 ** (i / sr / 0.5);
+        e += r[i] * r[i];
+      }
+      for (let i = 0; i < len; i++) d[i] += (ROOM * 0.5 * r[i]) / Math.sqrt(e);
     }
     return buf;
   }
@@ -134,25 +147,25 @@
     const len = Math.floor(sr * LEN);
     const buf = ctx.createBuffer(1, len, sr);
     const y = buf.getChannelData(0);
-    // Noise burst, low-passed once for a softer steel-string pick.
+    // Noise burst, low-passed a little: a bright steel-string pick.
     const x = new Float32Array(N + 2);
-    for (let i = 0, prev = 0; i < x.length; i++) x[i] = prev = 0.6 * (Math.random() * 2 - 1) + 0.4 * prev;
+    for (let i = 0, prev = 0; i < x.length; i++) x[i] = prev = 0.8 * (Math.random() * 2 - 1) + 0.2 * prev;
     // Pick position: subtract a copy delayed by PICK of the period. This removes the harmonics a pick at
     // that point cannot start, as on a real string.
     const P = Math.max(1, Math.round(PICK * N));
-    // Add the string shape a pick makes: a triangle with its peak at the pick point. It gives a strong
-    // fundamental, so high strings ring as long as they should. Mean 0: no DC that rings on.
+    // Add a little of the string shape a pick makes: a triangle with its peak at the pick point. It gives
+    // the fundamental some body. Mean 0: no DC that rings on.
     const tri = (i) => (i < P ? i / P : (N - i) / (N - P)) - 0.5;
     for (let i = 0; i < x.length; i++) y[i] = 0.5 * (x[i] - (i >= P ? x[i - P] : 0)) + TRI * tri(Math.min(i, N));
-    // Ring time of the fundamental to -60 dB: ~6s for low E, ~4s for high E. The loop filter makes the high
-    // harmonics die sooner, so the note goes from bright to warm as on a real string.
-    const t60 = Math.max(3, 6 - (midi - 40) * 0.08);
+    // Ring time of the fundamental to -60 dB: ~3.5s for low E, ~2.4s for high E. The loop filter makes the
+    // high harmonics die sooner, so the note goes from bright to warm as on a real string.
+    const t60 = Math.max(1.8, 3.5 - (midi - 40) * 0.045);
     const decay = 0.001 ** (1 / (freq * t60));
     // y[n] = decay * avg of the two samples one period back (fraction by linear blend).
     const back = (i) => (1 - f) * y[i - N] + f * y[i - N - 1];
     for (let i = N + 2; i < len; i++) y[i] = decay * 0.5 * (back(i) + back(i - 1));
-    // Fade out the last 0.8s: the tail goes quiet, with no sudden stop.
-    const fade = Math.floor(sr * 0.8);
+    // Fade out the last 0.6s: the tail goes quiet, with no sudden stop.
+    const fade = Math.floor(sr * 0.6);
     for (let i = 0; i < fade; i++) y[len - 1 - i] *= (i / fade) ** 2;
     return buf;
   }
