@@ -1,6 +1,6 @@
 // Chord audio: Karplus-Strong plucked strings. No sample files.
-// Guitar sound: pick position comb on the pluck, guitar body resonances, a new pluck stops the old note
-// on the same string, and small random changes in timing and level.
+// Guitar sound: pick position comb on the pluck, guitar body resonances, a small room reverb, a little
+// stereo spread, a new pluck stops the old note on the same string, and small random changes in timing and level.
 // Taps:
 // - .string-hit[data-string=n] in svg[data-frets]: pluck string n. Hold and swipe to pluck each string the pointer crosses.
 // - [data-strum=G]: strum the first svg[data-chord=G] on the page.
@@ -12,9 +12,10 @@
 (() => {
   const OPEN = [40, 45, 50, 55, 59, 64]; // E A D G B E
   const GAP = 0.035; // strum gap in seconds
-  const LEN = 1.6; // note length in seconds
-  const VARIANTS = 3; // buffers for each note: each pluck is a little different
+  const LEN = 4; // note length in seconds. A steel string rings for some seconds.
+  const VARIANTS = 2; // buffers for each note: each pluck is a little different. Long buffers: keep few.
   const PICK = 0.14; // pick position, part of the string length from the bridge
+  const TRI = 0.7; // level of the triangle pluck shape against the noise
   const cache = new Map();
   const voices = []; // ringing note on each string: { src, vol }
   let ctx, out;
@@ -65,7 +66,14 @@
         return b;
       });
       const comp = ctx.createDynamicsCompressor(); // stop clipping on strums
-      eq.reduce((a, b) => a.connect(b), out).connect(comp).connect(ctx.destination);
+      const body = eq.reduce((a, b) => a.connect(b), out);
+      body.connect(comp).connect(ctx.destination);
+      // Small room: send some of the sound to a reverb. It gives depth and a longer tail.
+      const verb = ctx.createConvolver();
+      verb.buffer = room();
+      const wet = ctx.createGain();
+      wet.gain.value = 0.22;
+      body.connect(wet).connect(verb).connect(comp);
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {}); // iOS can also be 'interrupted'
     return ctx;
@@ -98,6 +106,23 @@
     setTimeout(() => el.remove(), 4000);
   };
 
+  // Room impulse: stereo noise that decays in ~1.2s, darker over time.
+  function room() {
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * 1.5);
+    const buf = ctx.createBuffer(2, len, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0, lp = 0; i < len; i++) {
+        const t = i / sr;
+        const k = Math.min(0.9, t * 0.8); // more low-pass as the tail goes on
+        lp = (1 - k) * (Math.random() * 2 - 1) + k * lp;
+        d[i] = lp * 0.001 ** (t / 1.2) * Math.min(1, t / 0.005); // 5ms soft start
+      }
+    }
+    return buf;
+  }
+
   // Render one plucked note into a buffer.
   function render(midi) {
     const sr = ctx.sampleRate;
@@ -115,16 +140,20 @@
     // Pick position: subtract a copy delayed by PICK of the period. This removes the harmonics a pick at
     // that point cannot start, as on a real string.
     const P = Math.max(1, Math.round(PICK * N));
-    for (let i = 0; i < x.length; i++) y[i] = x[i] - (i >= P ? x[i - P] : 0);
-    // Ring time to -60 dB: ~1.8s for low E, shorter for high notes.
-    const t60 = Math.max(1, 1.8 - (midi - 40) * 0.02);
+    // Add the string shape a pick makes: a triangle with its peak at the pick point. It gives a strong
+    // fundamental, so high strings ring as long as they should. Mean 0: no DC that rings on.
+    const tri = (i) => (i < P ? i / P : (N - i) / (N - P)) - 0.5;
+    for (let i = 0; i < x.length; i++) y[i] = 0.5 * (x[i] - (i >= P ? x[i - P] : 0)) + TRI * tri(Math.min(i, N));
+    // Ring time of the fundamental to -60 dB: ~6s for low E, ~4s for high E. The loop filter makes the high
+    // harmonics die sooner, so the note goes from bright to warm as on a real string.
+    const t60 = Math.max(3, 6 - (midi - 40) * 0.08);
     const decay = 0.001 ** (1 / (freq * t60));
     // y[n] = decay * avg of the two samples one period back (fraction by linear blend).
     const back = (i) => (1 - f) * y[i - N] + f * y[i - N - 1];
     for (let i = N + 2; i < len; i++) y[i] = decay * 0.5 * (back(i) + back(i - 1));
-    // Fade out the last 60ms: no click.
-    const fade = Math.floor(sr * 0.06);
-    for (let i = 0; i < fade; i++) y[len - 1 - i] *= i / fade;
+    // Fade out the last 0.8s: the tail goes quiet, with no sudden stop.
+    const fade = Math.floor(sr * 0.8);
+    for (let i = 0; i < fade; i++) y[len - 1 - i] *= (i / fade) ** 2;
     return buf;
   }
 
@@ -143,7 +172,13 @@
     const bufs = cache.get(midi);
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     vol.gain.value = gain;
-    src.connect(vol).connect(out);
+    src.connect(vol);
+    // Small stereo spread: low strings a little left, high strings a little right.
+    if (s != null && ctx.createStereoPanner) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (s - 2.5) * 0.08;
+      vol.connect(pan).connect(out);
+    } else vol.connect(out);
     src.start(t);
     if (s != null) {
       const v = (voices[s] = { src, vol });
