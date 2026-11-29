@@ -2,6 +2,7 @@ import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import type { Song } from '../parse';
 import { learnerSongs, popSongs } from '../songs';
+import { longestWord } from '../text';
 
 const LevelDots = ({ level }: { level: number }) => (
   <span class="level-dots" role="img" aria-label={`Level ${level}`}>
@@ -10,9 +11,6 @@ const LevelDots = ({ level }: { level: number }) => (
     ))}
   </span>
 );
-
-// Letters in the longest word. CSS sizes the title so it fits on one line.
-export const longestWord = (title: string) => Math.max(...title.split(/\s+/).map((w) => w.length));
 
 // Star sits outside the link: a button cannot be inside a link.
 // song-list.js moves starred items to Learning and back to data-home.

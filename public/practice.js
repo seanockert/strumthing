@@ -5,6 +5,8 @@
 // Strum: one [data-slot] span per eighth note for one bar, data-stroke D, U or - (rest).
 // data-time: 4/4, 3/4 or 6/8. In 6/8, bpm counts dotted-quarter beats (3 eighths).
 // Page script (nav.js): stops when the page goes.
+import { get, set } from './store.js';
+
 export default (signal) => {
   const panel = document.querySelector('.chord-panel');
   const box = document.getElementById('practice-controls');
@@ -39,18 +41,8 @@ export default (signal) => {
   const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2]; // per bar, per beat
   const perBar = beats * eighths;
   const SCROLL = 0.2; // auto-scroll px/s per bpm
-  const saved = (k) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {}
-  };
-  const save = (k, v) => {
-    try {
-      localStorage.setItem(k, v);
-    } catch {}
-  };
-  let speed = saved('speed') === 'normal' ? 'normal' : 'slow';
-  let sound = saved('sound') === 'click' ? 'click' : 'chords';
+  let speed = get('speed') === 'normal' ? 'normal' : 'slow';
+  let sound = get('sound') === 'click' ? 'click' : 'chords';
   let ctx, bus, timer, next, step, job, raf, last, pos, mode, row;
   let lit = [];
   let fill;
@@ -198,6 +190,7 @@ export default (signal) => {
     mode = row = null;
     clearInterval(timer);
     bus.disconnect(); // cut clicks that are already queued
+    window.chordAudio.cancel(); // and strums
     cancelAnimationFrame(raf);
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
@@ -212,8 +205,8 @@ export default (signal) => {
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-speed], [data-sound]');
     if (!b) return;
-    if (b.dataset.speed) save('speed', (speed = b.dataset.speed));
-    if (b.dataset.sound) save('sound', (sound = b.dataset.sound));
+    if (b.dataset.speed) set('speed', (speed = b.dataset.speed));
+    if (b.dataset.sound) set('sound', (sound = b.dataset.sound));
     show();
   });
   addEventListener('pagehide', stop, { signal });

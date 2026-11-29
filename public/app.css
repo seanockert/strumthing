@@ -68,11 +68,7 @@ a {
   -webkit-user-drag: none;
 }
 
-/* Page change: short cross-fade (Safari 18.2+, Chrome 126+). Nav stays still. */
-@view-transition {
-  navigation: auto;
-}
-
+/* Page change (nav.js): short cross-fade. Nav stays still. */
 ::view-transition-group(*) {
   animation-duration: 0.18s;
 }

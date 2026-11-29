@@ -5,23 +5,31 @@
 // history.state: { from: path of the page before, y: scroll position to restore }.
 let page;
 let path = location.pathname; // page on show. Back or forward to the same path is a jump in the page.
+let last = 0; // number of the newest page change. Only it may show its page.
 const depth = (p) => (p.startsWith('/songs/') ? 2 : 1); // tabs = 1, a song = 2
 
+// Keep this page's signal: a fast second page change can replace page during the await.
 async function start() {
-  page = new AbortController();
-  for (const s of document.querySelectorAll('script[data-page]')) (await import(s.src)).default(page.signal);
+  const { signal } = (page = new AbortController());
+  for (const s of document.querySelectorAll('script[data-page]')) {
+    const init = (await import(s.src)).default;
+    if (signal.aborted) return; // the page went: do not start its scripts on the next page
+    init(signal);
+  }
 }
 
 // Show url. push: a new history entry (link), else back or forward (y = scroll position).
 async function go(url, push, y = 0) {
+  const n = ++last;
   let doc;
   try {
     const res = await fetch(url);
     if (!res.ok || !res.headers.get('content-type')?.includes('text/html')) throw 0;
     doc = new DOMParser().parseFromString(await res.text(), 'text/html');
   } catch {
-    return location.assign(url); // offline with no cache, or not a page
+    return n === last && location.assign(url); // offline with no cache, or not a page
   }
+  if (n !== last) return; // a newer tap: its page shows
   history.scrollRestoration = 'manual'; // go() puts the scroll back. Not before: a reload keeps it.
   if (push) history.pushState({ from: location.pathname }, '', url);
   const d = depth(location.pathname) - depth(path);
@@ -40,7 +48,9 @@ async function go(url, push, y = 0) {
   // Slide like iOS (app.css): into a song = push, back to a tab = pop, tab to tab = fade.
   // Old browsers: no startViewTransition, or it throws on the types form. Then no animation.
   try {
-    await document.startViewTransition({ update, types: d ? [d > 0 ? 'push' : 'pop'] : [] }).updateCallbackDone;
+    const vt = document.startViewTransition({ update, types: d ? [d > 0 ? 'push' : 'pop'] : [] });
+    vt.ready.catch(() => {}); // a fast next page change skips this animation: not an error
+    await vt.updateCallbackDone;
   } catch {
     if (!done) await update();
   }

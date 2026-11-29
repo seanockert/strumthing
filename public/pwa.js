@@ -5,11 +5,10 @@ if ('serviceWorker' in navigator) {
 
 // Native app feel.
 (() => {
-  // Block pinch zoom. iOS Safari ignores user-scalable=no.
+  // Block pinch zoom. iOS Safari ignores user-scalable=no. No touchmove listener: it would slow scrolling.
   const block = (e) => e.preventDefault();
   document.addEventListener('gesturestart', block);
   document.addEventListener('gesturechange', block);
-  document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false });
 
   // iOS shows :active styles only when a touch listener exists.
   document.addEventListener('touchstart', () => {}, { passive: true });

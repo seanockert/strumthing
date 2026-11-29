@@ -1,11 +1,12 @@
 // Service worker, served at /sw.js so it can list every song URL.
-// Network first, so a deploy shows at once. Offline: cached copy.
+// Network first, so a deploy shows at once. Offline, or no answer in 3s (weak Wi-Fi): cached copy.
 // Cache name = hash of the URL list: a new song or file makes a new cache.
 
 // Keep this list the same as the files in public/.
 export const ASSETS = [
   '/app.css',
   '/audio.js',
+  '/strings.js',
   '/panel.js',
   '/practice.js',
   '/song-list.js',
@@ -58,7 +59,14 @@ self.addEventListener('fetch', (e) => {
   };
   // Unknown page offline: the song list.
   const fallback = (r) => r || (req.mode === 'navigate' ? caches.match('/') : Response.error());
-  e.respondWith(fetch(req).then(save).catch(() => caches.match(req).then(fallback)));
+  const net = fetch(req).then(save);
+  e.respondWith(
+    new Promise((resolve) => {
+      // Slow network: the cached copy, if there is one. The network answer still goes in the cache.
+      const slow = setTimeout(() => caches.match(req).then((r) => r && resolve(r)), 3000);
+      net.then(resolve, () => caches.match(req).then(fallback).then(resolve)).finally(() => clearTimeout(slow));
+    }),
+  );
 });
 `;
 };

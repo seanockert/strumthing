@@ -4,7 +4,7 @@ import { Bolt, Drum, Note, Snail } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import type { Line, Segment, Song, Time } from '../parse';
-import { longestWord } from './SongsPage';
+import { longestWord } from '../text';
 
 // Tap: strum (audio.js) and select in the panel (panel.js).
 type ChordButtonProps = { name: string; class: string; bar?: number; change?: number };

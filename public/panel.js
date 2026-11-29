@@ -1,5 +1,7 @@
 // Song page chord panel: show the picked chord, flash tapped chords, fold / open.
 // API: window.chordPanel = { pick(key) }. practice.js calls it in play-along. Page script (nav.js).
+import { get, set } from './store.js';
+
 export default (signal) => {
   const panel = document.querySelector('.chord-panel');
   if (!panel) return;
@@ -39,9 +41,7 @@ export default (signal) => {
     panel.classList.toggle('is-folded', on);
     hideBtn.setAttribute('aria-expanded', !on);
     hideBtn.setAttribute('aria-label', on ? 'Show chord tools' : 'Hide chord tools');
-    try {
-      localStorage.setItem('panel-folded', on ? '1' : '');
-    } catch {}
+    set('panel-folded', on ? '1' : '');
   };
   // The panel morphs from its old size to the new one (app.css: view-transition-name).
   const animateFold = (on) => {
@@ -89,7 +89,7 @@ export default (signal) => {
     if (!dragged) animateFold(!folded());
     dragged = false;
   });
-  fold(localStorage.getItem('panel-folded') === '1');
+  fold(get('panel-folded') === '1');
 
   window.chordPanel = { pick };
 };
