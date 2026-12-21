@@ -1,7 +1,7 @@
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import type { Song } from '../parse';
-import { learnerSongs, popSongs } from '../songs';
+import { groups } from '../songs';
 import { longestWord } from '../text';
 
 const LevelDots = ({ level }: { level: number }) => (
@@ -54,8 +54,9 @@ export const SongsPage = () => (
       <h2>Learning</h2>
       <div class="song-grid" id="grid-learning"></div>
     </section>
-    <Group title="Learner songs" id="grid-learner" list={learnerSongs} />
-    <Group title="Pop songs" id="grid-pop" list={popSongs} />
+    {groups.map((g) => (
+      <Group title={g.title} id={`grid-${g.id}`} list={g.songs} />
+    ))}
     <script type="module" data-page src="/song-list.js"></script>
     <script type="module" data-page src="/stars.js"></script>
   </Layout>
