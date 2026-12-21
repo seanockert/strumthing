@@ -516,7 +516,27 @@ button:active {
   font: 700 1rem/1.3 ui-monospace, Menlo, monospace;
 }
 
+.tab b {
+  border-radius: 3px;
+}
+
+.tab b.is-hit {
+  animation: hit 0.4s ease-out;
+}
+
+@keyframes hit {
+  from {
+    background: var(--text);
+    color: var(--bg);
+  }
+}
+
+.lyric-line[data-timing] {
+  cursor: pointer;
+}
+
 .tab-bar {
+  cursor: pointer;
   display: grid;
   width: min-content;
   gap: var(--size-quarter);
@@ -740,12 +760,17 @@ button.is-tapped {
   color: var(--bg);
 }
 
-.stop-button {
+:is(.stop-button, .loop-button) {
   min-width: var(--tap);
   padding-inline: var(--size-base);
 }
 
-.stop-button svg {
+.loop-button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+:is(.stop-button, .loop-button) svg {
   width: 1.75rem;
   height: 1.75rem;
   fill: currentColor;

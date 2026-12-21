@@ -25,7 +25,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 | Static PWA **or** Hono API | Hono on Workers, server-rendered HTML | One deploy. Pages are plain HTML, so they cache well for offline. |
 | Separate progress screen | Star songs to learn (Learning list). No chord ticks | One less screen. "I know this" ticks were removed (CHD-24): not used. |
 | Modal for chord diagram | Native `popover` attribute | No JS. Safari 17+ supports it. |
-| Metronome + auto-scroll | Play-along: each bar in time, chord lit | Every song with chords gets play-along. 2-beat count-in. Pause (or Space) keeps the bar; Play goes on from it with no count-in; Stop resets. |
+| Metronome + auto-scroll | Play-along: each bar in time, chord lit | Every song with chords gets play-along. 2-beat count-in. Pause (or Space) keeps the bar; Play goes on from it with no count-in; Stop resets. Tap a tab bar or lyric line: it plays once and becomes the start point (during Play: jump there). Loop repeats the tapped bar or line, or the bar that plays. |
 
 ## Stack
 

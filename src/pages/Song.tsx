@@ -1,9 +1,9 @@
 import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { Bolt, Drum, Note, Snail, Stop } from '../components/Icons';
+import { Bolt, Drum, Note, Loop, Snail, Stop } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import type { Line, Segment, Song, TabLine, Time } from '../parse';
+import { frets, type Line, type Segment, type Song, type TabLine, type Time } from '../parse';
 import { longestWord } from '../text';
 
 type ChordButtonProps = { name: string; class: string; bar?: number; change?: number };
@@ -40,6 +40,17 @@ const Bar = ({ bar, index }: { bar: string; index?: number }) => {
 };
 
 type SongLineProps = { line: Line; first?: number; changes: Map<Segment, number>; timing?: [string, number][][] };
+const TabRow = ({ row, notes, s, width }: { row: string; notes: TabLine['tab'][number]['notes']; s: number; width: number }) => {
+  let from = 0;
+  const out = [];
+  for (const [at, f] of frets(row)) {
+    const n = notes.findIndex(([pos, str]) => str === s && Math.round(pos * width) === at);
+    out.push(row.slice(from, at), <b data-note={n}>{f}</b>);
+    from = at + String(f).length;
+  }
+  return <>{[...out, row.slice(from)]}</>;
+};
+
 const Tab = ({ line }: { line: TabLine }) => (
   <div class="tab">
     {line.tab.map((b, i) => (
@@ -49,7 +60,15 @@ const Tab = ({ line }: { line: TabLine }) => (
             <ChordButton name={c} class="chord-name" />
           ))}
         </div>
-        <pre>{b.rows.map((r, n) => (i === 0 ? `${line.strings[n]} ${r}` : r)).join('\n')}</pre>
+        <pre>
+          {b.rows.map((r, n) => (
+            <>
+              {i === 0 && `${line.strings[n]} `}
+              <TabRow row={r} notes={b.notes} s={5 - n} width={r.length} />
+              {n < b.rows.length - 1 && '\n'}
+            </>
+          ))}
+        </pre>
         {b.lyric && <p class="tab-lyric">{b.lyric}</p>}
       </div>
     ))}
@@ -105,6 +124,9 @@ const Practice = ({ bpm = 80, time = '4/4', strum, capo }: PracticeProps) => (
     <div class="play-group">
       <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
         Play
+      </button>
+      <button type="button" class="loop-button" data-loop="" aria-pressed="false" aria-label="Loop" title="Loop the bar">
+        <Loop />
       </button>
       <button type="button" class="stop-button" data-stop="" aria-label="Stop" title="Stop" hidden>
         <Stop />

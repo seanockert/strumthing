@@ -49,3 +49,10 @@ export const Stop = () => (
     <rect x="5" y="5" width="14" height="14" rx="2.5" />
   </svg>
 );
+
+export const Loop = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 12a6 6 0 0 1 6-6h8M20 12a6 6 0 0 1-6 6H6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+    <path d="m15 2.5 4 3.5-4 3.5M9 14.5 5 18l4 3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+);

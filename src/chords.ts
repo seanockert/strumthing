@@ -48,6 +48,9 @@ export const chords: Record<string, Chord> = {
   Cadd9: chord('Cadd9', [X, 3, 2, 0, 3, 0], [0, 2, 1, 0, 3, 0]),
 
   'D/F#': chord('D/F#', [2, 0, 0, 2, 3, 2], [1, 0, 0, 2, 4, 3]),
+  'G/B': chord('G/B', [X, 2, 0, 0, 0, 3], [0, 1, 0, 0, 0, 3]),
+  'D/A': chord('D/A', [X, 0, 0, 2, 3, 2], [0, 0, 0, 1, 3, 2]),
+  'G#+': chord('G#+', [4, X, 2, 1, 1, 0], [3, 0, 2, 1, 1, 0], { fret: 1, from: 3, to: 4 }),
   'D6add9/F#': chord('D6add9/F#', [2, 0, 0, 2, 0, 0], [1, 0, 0, 2, 0, 0]),
 
   F: chord('F', [X, X, 3, 2, 1, 1], [0, 0, 3, 2, 1, 1], { fret: 1, from: 4, to: 5 }),
@@ -67,6 +70,6 @@ export const chordGroups: { title: string; note?: string; ids: string[] }[] = [
   { title: 'Basic chords', ids: easyChords },
   { title: 'Sevenths', note: 'A bluesy sound. Good at the end of a line.', ids: ['G7', 'C7', 'D7', 'A7', 'E7', 'B7', 'Am7', 'Em7', 'Fmaj7'] },
   { title: 'Sus and add', note: 'Dreamy sounds. Lift or add one finger.', ids: ['Dsus2', 'Dsus4', 'Asus2', 'Asus4', 'A7sus4', 'Cadd9'] },
-  { title: 'Slash chords', note: 'A different low note.', ids: ['D/F#', 'D6add9/F#'] },
+  { title: 'Slash chords', note: 'A different low note.', ids: ['D/F#', 'G/B', 'D/A', 'D6add9/F#'] },
   { title: 'Barre chords', note: 'One finger presses many strings.', ids: ['B', 'Bm', 'Cm', 'F', 'Fbarre', 'Fm', 'Gm'] },
 ];

@@ -48,7 +48,7 @@ function parseBars(line: string): string[] {
     .filter(Boolean);
 }
 
-const CHORD = /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add|[#b]?\d)*(?:\/[A-G][#b]?)?$/;
+const CHORD = /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add|\+|[#b]?\d)*(?:\/[A-G][#b]?)?$/;
 const FILLER = /^(?:\(?x\d+\)?|N\.?C\.?|-+)$/i;
 const NAMED = /^((?:pre-?chorus|verse|chorus|bridge|intro|outro|interlude|instrumental|solo|hook|refrain)(?:\s+\d+)?)\s*:$/i;
 
@@ -61,7 +61,7 @@ function chordLine(line: string): string[] {
 const TAB_ROW = /-{3}/;
 const STRINGS = ['e', 'B', 'G', 'D', 'A', 'E'];
 
-const frets = (row: string) => [...row.matchAll(/1[0-5]|\d/g)].map((m) => [m.index, Number(m[0])]);
+export const frets = (row: string) => [...row.matchAll(/1[0-5]|\d/g)].map((m) => [m.index, Number(m[0])]);
 
 function parseTab(rows: string[], chordRow = '', lyricRow = ''): TabLine {
   const lyrics = lyricRow.split('|').map((w) => w.trim());

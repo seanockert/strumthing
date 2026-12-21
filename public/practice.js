@@ -6,13 +6,16 @@ export default (signal) => {
   if (!panel || !box) return;
   const play = panel.querySelector('[data-play]');
   const halt = panel.querySelector('[data-stop]');
+  const loopBtn = panel.querySelector('[data-loop]');
   const hear = box.querySelector('[data-hear]');
   box.hidden = play.hidden = false;
 
   const slots = [...box.querySelectorAll('.strum [data-slot]')];
   const bars = [];
+  const spans = new Map();
   let prev;
   for (const el of document.querySelectorAll('[data-bar], .lyric-line[data-timing], [data-tab]')) {
+    const first = bars.length;
     if (el.dataset.tab) {
       const keys = el.dataset.chords.split(' ').filter(Boolean);
       const parts = (keys.length ? keys : [undefined]).map((key) => ({ key, el }));
@@ -28,6 +31,7 @@ export default (signal) => {
     } else {
       bars.push((el.dataset.strum ? [el] : [...el.children]).map((c) => ({ key: c.dataset.strum, el: c })));
     }
+    spans.set(el, [first, bars.length]);
   }
   const capo = Number(box.dataset.capo) || 0;
   const base = Number(box.dataset.bpm) || 80;
@@ -35,8 +39,9 @@ export default (signal) => {
   const perBar = beats * eighths;
   let speed = get('speed') === 'normal' ? 'normal' : 'slow';
   let sound = get('sound') === 'click' ? 'click' : 'chords';
-  let ctx, bus, timer, next, step, job, mode, row, from, cur, lead;
+  let ctx, bus, timer, next, step, job, mode, row, from, cur, lead, bar, once, range;
   let paused = null;
+  let loop = false;
   let lit = [];
   let fill;
   let pauseUntil = 0;
@@ -101,19 +106,27 @@ export default (signal) => {
     const j = i - lead;
     if (i % eighths === 0) click(t, (j < 0 ? i : j) / eighths);
     if (j < 0) return;
-    const b = Math.floor(j / perBar) + from;
     const k = j % perBar;
+    if (k === 0 && j > 0) {
+      if (loop && !(range && bar >= range[0] && bar < range[1])) range = [bar, bar + 1];
+      bar = loop && bar + 1 >= range[1] ? range[0] : bar + 1;
+    }
+    const b = bar;
     const parts = bars[b];
     const n = (s) => Math.floor((s * parts.length) / perBar);
     const p = parts[n(k)];
     const { pluck, noteFor } = window.chordAudio;
     if (parts.notes) {
       if (k === 0) nowSlot(t, null, 'song');
-      for (const [pos, s, f] of sound === 'chords' ? parts.notes : []) {
+      parts.notes.forEach(([pos, str, f], q) => {
         const x = pos * perBar;
-        const note = noteFor(s, f, capo);
-        if (Math.floor(x) === k && note != null) pluck(note, t + (x - k) * eighth(), 0.8, s);
-      }
+        if (Math.floor(x) !== k) return;
+        const when = t + (x - k) * eighth();
+        const note = noteFor(str, f, capo);
+        if (sound === 'chords' && note != null) pluck(note, when, 0.8, str);
+        const hit = parts[0].el.querySelector(`[data-note="${q}"]`);
+        at(when, () => mode === 'song' && hit && (hit.classList.remove('is-hit'), void hit.offsetWidth, hit.classList.add('is-hit')));
+      });
     } else {
       const el = slots[k % slots.length];
       if (el) nowSlot(t, el, 'song');
@@ -125,11 +138,16 @@ export default (signal) => {
     else if (change) at(t, () => mode === 'song' && (parts.notes ? window.chordPanel?.pick(p.key) : light(p, sec)));
   };
 
+  const songDone = (i) => {
+    const j = i - lead;
+    return j > 0 && j % perBar === 0 && (once ? bar + 1 >= range[1] : !loop && bar + 1 >= bars.length);
+  };
+
   const tick = () => {
     if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
     for (; next < ctx.currentTime + 0.1; next += job.len()) {
       const j = job;
-      if (step === j.count) return clearInterval(timer), at(next, () => job === j && stop());
+      if (j.done(step)) return clearInterval(timer), at(next, () => job === j && ((paused = once ? from : null), stop()));
       job.fire(next, step++);
     }
   };
@@ -142,16 +160,19 @@ export default (signal) => {
     document.documentElement.classList.toggle('is-playing', mode === 'song' || paused != null);
     play.textContent = mode === 'song' ? 'Pause' : 'Play';
     halt.hidden = paused == null || mode === 'song';
+    loopBtn.setAttribute('aria-pressed', loop);
     play.setAttribute('aria-pressed', mode === 'song');
     hear?.setAttribute('aria-pressed', mode === 'strum');
     box.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.speed === speed));
     box.querySelectorAll('[data-sound]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sound === sound));
   };
 
-  const start = (m) => {
+  const start = (m, pick) => {
     if (m === 'song') {
-      from = cur = paused ?? 0;
-      lead = paused == null ? 2 * eighths : 0;
+      if (pick) range = pick;
+      once = !!pick && !loop && !(mode === 'song' && !once);
+      from = bar = cur = pick ? pick[0] : (paused ?? 0);
+      lead = pick || paused != null ? 0 : 2 * eighths;
       paused = null;
     }
     stop();
@@ -161,8 +182,8 @@ export default (signal) => {
     bus.connect(ctx.destination);
     mode = m;
     job = {
-      strum: { len: eighth, fire: preview, count: slots.length * 2 },
-      song: { len: eighth, fire: songStep, count: lead + perBar * (bars.length - from) },
+      strum: { len: eighth, fire: preview, done: (i) => i === slots.length * 2 },
+      song: { len: eighth, fire: songStep, done: songDone },
     }[m];
     next = ctx.currentTime + 0.05;
     step = 0;
@@ -188,7 +209,7 @@ export default (signal) => {
   const toggle = () => (mode === 'song' ? pause() : start('song'));
   play.addEventListener('click', toggle);
   halt.addEventListener('click', () => {
-    paused = null;
+    paused = range = null;
     fill?.cancel();
     unlight();
     show();
@@ -196,6 +217,18 @@ export default (signal) => {
   const space = (e) => e.code === 'Space' && !e.target.closest('input, textarea, select, [contenteditable]');
   addEventListener('keydown', (e) => space(e) && (e.preventDefault(), e.repeat || toggle()), { signal });
   addEventListener('keyup', (e) => space(e) && e.preventDefault(), { signal });
+  loopBtn.addEventListener('click', () => {
+    loop = !loop;
+    show();
+  });
+  addEventListener(
+    'click',
+    (e) => {
+      const el = !e.target.closest('button') && e.target.closest('[data-tab], .lyric-line[data-timing]');
+      if (el) start('song', spans.get(el));
+    },
+    { signal },
+  );
   hear?.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-speed], [data-sound]');
