@@ -1510,10 +1510,19 @@ button.chord-name.is-now {
       transition: transform 0.15s, box-shadow 0.15s;
     }
 
-    .song-card:hover,
+    /* The star is outside the card link: lift the whole item */
+    .song-item:hover {
+      transform: translateY(-3px);
+      transition-duration: 0.15s;
+    }
+
+    .song-item:hover .song-card,
+    .chord-tile:hover {
+      box-shadow: 0 5px 0 var(--line), inset 0 0 0 2px var(--line);
+    }
+
     .chord-tile:hover {
       transform: translateY(-3px);
-      box-shadow: 0 5px 0 var(--line), inset 0 0 0 2px var(--line);
     }
 
     .song-item:has(.song-card:active) {

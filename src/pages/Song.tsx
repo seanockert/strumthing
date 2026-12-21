@@ -168,27 +168,25 @@ const playAlong = (song: Song) => {
       first.set(l, bars);
       if ('bars' in l) bars += l.bars.length;
     }
-    let prev: string | undefined;
-    let k = change - 1;
-    for (const l of s.lines) {
-      if (!('segments' in l)) continue;
-      for (const seg of l.segments) {
-        if (!seg.chord || seg.chord === prev) continue;
-        changes.set(seg, ++k);
-        prev = seg.chord;
-      }
-    }
-    const next = k + 1; // the lyric chords set the numbers
-    prev = undefined;
-    k = change - 1;
+    // Each lyric chord gets a number. A bar takes the next chord if it matches, else the chord is held.
+    const segs = s.lines.flatMap((l) => ('segments' in l ? l.segments.filter((g) => g.chord) : []));
+    segs.forEach((g, j) => changes.set(g, change + j));
+    let p = -1;
     for (const l of s.lines) {
       if (!('segments' in l) || !l.timing) continue;
+      const start = segs.findIndex((g) => l.segments.includes(g));
+      if (start > 0) p = Math.max(p, start - 1);
       timing.set(
         l,
-        l.timing.map((bar) => bar.split(' ').map((c): [string, number] => [c, c === prev ? k : ((prev = c), ++k)])),
+        l.timing.map((bar) =>
+          bar.split(' ').map((c): [string, number] => {
+            if (segs[p + 1]?.chord === c) p++;
+            return [c, change + p];
+          }),
+        ),
       );
     }
-    change = next;
+    change += segs.length;
   }
   return { first, changes, timing };
 };

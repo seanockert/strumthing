@@ -12,12 +12,8 @@ export default (signal) => {
   box.hidden = play.hidden = false;
 
   const slots = [...box.querySelectorAll('.strum [data-slot]')];
-  // Bars in song order: [{ key, el, line }], and notes for a tab bar. A chord held from the line before has
-  // no number in this line: light the line's first chord if it is the same chord, else the button before.
-  const held = (line, key) => {
-    const c = line.querySelector('.chord-name');
-    return c && !c.dataset.change && c.dataset.strum === key ? c : null;
-  };
+  // Bars in song order: [{ key, el, line }], and notes for a tab bar. A held chord with no button in this line
+  // keeps the button before.
   const bars = [];
   let prev;
   for (const el of document.querySelectorAll('[data-bar], .lyric-line[data-timing], [data-tab]')) {
@@ -29,7 +25,7 @@ export default (signal) => {
       for (const bar of JSON.parse(el.dataset.timing))
         bars.push(
           bar.map(([key, k]) => {
-            const c = el.querySelector(`[data-change="${k}"]`) || held(el, key) || (prev?.key === key ? prev.el : null);
+            const c = el.querySelector(`[data-change="${k}"]`) || (prev?.key === key ? prev.el : null);
             return (prev = { key, el: c, line: el });
           }),
         );
