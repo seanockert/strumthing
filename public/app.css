@@ -1359,23 +1359,27 @@ button.chord-name.is-now {
     --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
+  html:active-view-transition-type(push, pop) .nav {
+    view-transition-name: none;
+  }
+
   html:active-view-transition-type(push)::view-transition-new(root),
   html:active-view-transition-type(push)::view-transition-new(chord-panel) {
-    animation: 0.4s var(--ios-ease) both page-in-right;
+    animation: 0.25s var(--ios-ease) both page-in-right;
   }
 
   html:active-view-transition-type(push)::view-transition-old(root) {
-    animation: 0.4s var(--ios-ease) both page-to-back;
+    animation: 0.25s var(--ios-ease) both page-to-back;
   }
 
   html:active-view-transition-type(pop)::view-transition-old(root),
   html:active-view-transition-type(pop)::view-transition-old(chord-panel) {
     z-index: 1;
-    animation: 0.4s var(--ios-ease) both page-out-right;
+    animation: 0.25s var(--ios-ease) both page-out-right;
   }
 
   html:active-view-transition-type(pop)::view-transition-new(root) {
-    animation: 0.4s var(--ios-ease) both page-from-back;
+    animation: 0.25s var(--ios-ease) both page-from-back;
   }
 
   @keyframes page-in-right {
@@ -1405,7 +1409,7 @@ button.chord-name.is-now {
   }
 
   ::view-transition-group(chord-panel) {
-    animation-duration: 0.3s;
+    animation-duration: 0.2s;
     animation-timing-function: cubic-bezier(0.3, 1.2, 0.5, 1);
   }
 
