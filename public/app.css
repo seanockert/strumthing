@@ -842,7 +842,7 @@ button.is-tapped {
   }
 
   .panel-card .chord-lg {
-    height: clamp(9rem, 26dvh, 12rem);
+    height: min(clamp(9rem, 26dvh, 12rem), 40vw);
   }
 
   .panel-name .chord-sm {
@@ -890,6 +890,17 @@ button.is-tapped {
 
   .strum > span {
     padding-inline: 0.05em;
+  }
+
+  .play-group,
+  .play-button,
+  .panel-tools .strum {
+    min-width: 0;
+  }
+
+  :is(.stop-button, .loop-button) {
+    min-width: 3rem;
+    padding-inline: var(--size-half);
   }
 }
 
@@ -1154,8 +1165,14 @@ button.chord-name.is-now {
 
   .nav {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     padding: var(--size-half);
+  }
+
+  .nav-link {
+    min-width: 0;
+    padding-inline: var(--size-half);
+    font-size: 1.125rem;
   }
 }
 
