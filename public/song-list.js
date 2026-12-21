@@ -1,4 +1,3 @@
-// Starred songs go to the Learning group. Search hides songs that do not match.
 import { STAR_KEY, getList, onShow } from './store.js';
 
 export default (signal) => {
@@ -24,7 +23,6 @@ export default (signal) => {
     empty.hidden = items.some((i) => !i.hidden);
   };
 
-  // ?q= keeps the search term until Esc or a tap on a song
   const keep = (q) => history.replaceState(history.state, '', q ? `/?q=${encodeURIComponent(q)}` : '/');
   const open = (on) => {
     search.hidden = !on;

@@ -2,7 +2,6 @@ import { chordGroups, chords, roots } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Layout } from '../components/Layout';
 
-// Note when the key is not the chord name: Fbarre -> "big barre".
 const chordVariant = (key: string) => {
   const { name } = chords[key];
   if (key === name) return '';
@@ -33,7 +32,6 @@ const Group = ({ title, note, ids }: { title: string; note?: string; ids: string
   </section>
 );
 
-// Fragment: label and chords join the picker grid, so the two rows line up.
 const PickerRow = ({ label, suffix }: { label: string; suffix: string }) => (
   <>
     <h2 class="section-label picker-label">{label}</h2>

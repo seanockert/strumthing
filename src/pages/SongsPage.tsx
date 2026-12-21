@@ -8,7 +8,6 @@ const hasLyrics = (song: Song) =>
   song.sections.some((s) => s.lines.some((l) => 'segments' in l && l.segments.some((g) => /\p{L}/u.test(g.text))));
 const hasTab = (song: Song) => song.sections.some((s) => s.lines.some((l) => 'tab' in l));
 
-// Star sits outside the link: a button cannot be inside a link.
 const SongCard = ({ song, home, chords }: { song: Song; home: string; chords: boolean }) => (
   <div class="song-item" data-home={home} data-search={`${song.title} ${song.artist ?? ''}`.toLowerCase()}>
     <a class="card song-card" href={`/songs/${song.slug}`}>
@@ -33,7 +32,6 @@ const SongCard = ({ song, home, chords }: { song: Song; home: string; chords: bo
   </div>
 );
 
-// Chord chips on learner songs only: short lists a beginner can read at a glance
 const Group = ({ title, id, list, chords }: { title: string; id: string; list: Song[]; chords: boolean }) => (
   <section class="stack song-group">
     <h2>{title}</h2>
@@ -54,7 +52,6 @@ export const SongsPage = () => (
     <p class="search-empty" hidden>
       No songs found
     </p>
-    {/* Starred songs. Filled by song-list.js. */}
     <section class="stack song-group learning-group" hidden>
       <h2>Learning</h2>
       <div class="song-grid" id="grid-learning"></div>

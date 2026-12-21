@@ -1,13 +1,10 @@
-// Pitch detection for the tuner (YIN). No DOM.
 
-export const OPEN = [40, 45, 50, 55, 59, 64]; // standard tuning as MIDI notes, low E to high E
+export const OPEN = [40, 45, 50, 55, 59, 64];
 
-// buf must hold 2 periods of min. null: no clear pitch.
 export function detect(buf, sampleRate, min = 60, max = 500) {
   const tauMin = Math.floor(sampleRate / max);
   const tauMax = Math.min(Math.ceil(sampleRate / min), Math.floor(buf.length / 2) - 1);
   const w = buf.length - tauMax - 1;
-  // Difference for each lag, then normalised by its running mean
   const d = new Float32Array(tauMax + 2);
   let sum = 0;
   d[0] = 1;
@@ -20,11 +17,9 @@ export function detect(buf, sampleRate, min = 60, max = 500) {
     sum += s;
     d[tau] = sum ? (s * tau) / sum : 1;
   }
-  // First dip under the threshold, then down to its lowest point
   for (let tau = tauMin; tau <= tauMax; tau++) {
     if (d[tau] >= 0.15) continue;
     while (tau < tauMax && d[tau + 1] < d[tau]) tau++;
-    // Parabola through 3 points gives the fraction of a sample
     const [a, b, c] = [d[tau - 1], d[tau], d[tau + 1]];
     const bend = a - 2 * b + c;
     return sampleRate / (tau + (bend ? (a - c) / (2 * bend) : 0));

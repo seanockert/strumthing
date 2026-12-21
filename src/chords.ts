@@ -1,16 +1,10 @@
-// Chord shapes for guitar, standard tuning, right-handed.
-// Shapes copied by hand from @tombatossals/chords-db v0.5.1 (MIT License,
-// Copyright (c) 2016 David Rubert). Some fingers changed to common beginner
-// fingering. The package is not a dependency.
+// Shapes from @tombatossals/chords-db v0.5.1. MIT License, Copyright (c) 2016 David Rubert.
 
 export type Chord = {
   name: string;
-  // Index 0 = low E. -1 = muted, 0 = open, n = fret from baseFret.
   frets: number[];
-  // 1 = index to 4 = little finger
   fingers: number[];
   barre?: { fret: number; from: number; to: number };
-  // Fret of the top row. 1 = nut.
   baseFret: number;
 };
 
@@ -54,7 +48,6 @@ export const chords: Record<string, Chord> = {
   Cadd9: chord('Cadd9', [X, 3, 2, 0, 3, 0], [0, 2, 1, 0, 3, 0]),
 
   'D/F#': chord('D/F#', [2, 0, 0, 2, 3, 2], [1, 0, 0, 2, 4, 3]),
-  // Horse with No Name
   'D6add9/F#': chord('D6add9/F#', [2, 0, 0, 2, 0, 0], [1, 0, 0, 2, 0, 0]),
 
   F: chord('F', [X, X, 3, 2, 1, 1], [0, 0, 3, 2, 1, 1], { fret: 1, from: 4, to: 5 }),
@@ -68,7 +61,6 @@ export const chords: Record<string, Chord> = {
 
 export const roots = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-// Teaching order
 const easyChords: string[] = ['Em', 'C', 'G', 'D', 'A', 'E', 'Am', 'Dm'];
 
 export const chordGroups: { title: string; note?: string; ids: string[] }[] = [

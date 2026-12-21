@@ -1,5 +1,3 @@
-// Combine .cho files into one: tags from all files (first value wins), then each body in order. Fixes as in the build.
-// Usage: bun run songs:combine songs/rock/out.cho a.cho b.cho [--force]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { EXT, fix, slugify, split } from './song-fix.js';

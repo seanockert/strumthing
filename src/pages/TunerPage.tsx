@@ -1,6 +1,5 @@
 import { Layout } from '../components/Layout';
 
-// Index = string index in public/pitch.js OPEN
 const STRINGS = [
   { name: 'E', note: 'low' },
   { name: 'A', note: '' },
@@ -10,7 +9,6 @@ const STRINGS = [
   { name: 'E', note: 'high' },
 ];
 
-// tuner.js sets --cents on [data-tuner]
 export const TunerPage = () => (
   <Layout title="Tuner" active="tuner" awake>
     <h1 class="sr-only">Tuner</h1>

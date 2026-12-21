@@ -1,4 +1,3 @@
-// Each icon shows once per page: masks have ids.
 
 export const Snail = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">

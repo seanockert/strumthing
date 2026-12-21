@@ -1,4 +1,3 @@
-// The click listener is set once. init shows the stars of each page.
 import { STAR_KEY, getList, setList, onShow } from './store.js';
 
 function showStars() {
@@ -14,7 +13,6 @@ function toggleStar(btn) {
   const rest = getList(STAR_KEY).filter((s) => s !== slug);
   setList(STAR_KEY, btn.getAttribute('aria-pressed') === 'true' ? rest : [slug, ...rest]);
   showStars();
-  // One pop when it turns on (app.css)
   btn.classList.toggle('is-popping', btn.getAttribute('aria-pressed') === 'true');
   document.dispatchEvent(new Event('stars-change'));
 }

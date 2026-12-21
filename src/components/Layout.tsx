@@ -2,7 +2,6 @@ import { html } from 'hono/html';
 import type { Child } from 'hono/jsx';
 import { Search } from './Icons';
 
-// bare: no nav (song page has a back link). awake: keep the screen on (pwa.js).
 type Props = { title: string; active?: 'songs' | 'chords' | 'tuner'; bare?: boolean; awake?: boolean; children: Child };
 
 export const Layout = ({ title, active, bare, awake, children }: Props) => html`<!doctype html>${(

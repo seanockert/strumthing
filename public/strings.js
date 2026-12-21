@@ -1,10 +1,7 @@
-// Taps on chord diagrams: pluck a string, swipe across strings, or strum. Load audio.js first.
-// [data-strum=G]: strum the first svg[data-chord=G] on the page.
 
 (() => {
   const { strum, pluck, noteFor, parseFrets, GAP } = window.chordAudio;
 
-  // A swipe cannot start audio on iOS. After a silent swipe, ask for a tap. audio.js removes the hint.
   const hint = () => {
     if (window.chordAudio.context.state === 'running' || document.querySelector('.sound-hint')) return;
     const el = document.createElement('div');
@@ -17,7 +14,7 @@
 
   function flash(el, cls, ms) {
     el.classList.remove(cls);
-    void el.getBoundingClientRect(); // restart the animation
+    void el.getBoundingClientRect();
     el.classList.add(cls);
     clearTimeout(el._flash);
     el._flash = setTimeout(() => el.classList.remove(cls), ms);
@@ -25,22 +22,20 @@
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Bend the string path to and fro with a fast decay, like a plucked string. delay in ms.
   function wobble(g, delay = 0) {
     const path = g.querySelector('path');
     if (!path || still.matches) return;
     path._base ??= path.getAttribute('d');
     const [x, y1, , ym, , y2] = path._base.match(/[\d.]+/g).map(Number);
     const s = Number(g.dataset.string);
-    const amp = 2.4 - s * 0.15; // low strings swing more
-    const hz = 9 + s; // and slower
+    const amp = 2.4 - s * 0.15;
+    const hz = 9 + s;
     const t0 = performance.now() + delay;
     path._wobble = t0;
     const frame = (now) => {
-      if (path._wobble !== t0) return; // a newer pluck took over
+      if (path._wobble !== t0) return;
       const t = (now - t0) / 1000;
       if (t > 0.6) return path.setAttribute('d', path._base);
-      // The control point is 2x the bend at the middle.
       const a = t < 0 ? 0 : amp * Math.exp(-t / 0.15) * Math.sin(2 * Math.PI * hz * t);
       path.setAttribute('d', `M${x} ${y1}Q${x + 2 * a} ${ym} ${x} ${y2}`);
       requestAnimationFrame(frame);
@@ -54,7 +49,6 @@
     const frets = parseFrets(svg.dataset.frets);
     strum(frets, svg.dataset.capo);
     flash(svg, 'is-strumming', 400);
-    // Same order and gap as strum().
     let k = 0;
     frets.forEach((f, s) => {
       if (noteFor(s, f, svg.dataset.capo) == null) return;
@@ -85,14 +79,12 @@
     return hit ? Number(hit.dataset.string) : null;
   }
 
-  // Active swipe: { svg, id: pointerId, s: last string or null, moved: crossed a string }.
   let swipe = null;
 
   function onMove(e) {
     if (!swipe || e.pointerId !== swipe.id) return;
     const s = stringAt(swipe.svg, e.clientX, e.clientY);
     if (s === swipe.s) return;
-    // A fast swipe can skip strings between two events. Pluck those too.
     if (s != null && swipe.s != null) {
       const dir = Math.sign(s - swipe.s);
       for (let i = swipe.s + dir; i !== s; i += dir) pluckString(swipe.svg, i);
@@ -117,7 +109,6 @@
 
     const btn = t.closest('[data-strum]');
     if (btn) {
-      // Song page: the first match is the large panel diagram.
       const svg = document.querySelector(`svg[data-chord="${CSS.escape(btn.dataset.strum)}"]`);
       if (svg) strumSvg(svg);
       return;
@@ -131,12 +122,11 @@
   document.addEventListener('pointermove', onMove);
   const endSwipe = (e) => {
     if (!swipe || e.pointerId !== swipe.id) return;
-    if (swipe.moved) setTimeout(hint, 300); // a tap starts the audio in this time
+    if (swipe.moved) setTimeout(hint, 300);
     swipe = null;
   };
   document.addEventListener('pointerup', endSwipe);
   document.addEventListener('pointercancel', endSwipe);
-  // Keyboard: click with detail 0.
   document.addEventListener('click', (e) => e.detail === 0 && onTap(e));
 
 })();

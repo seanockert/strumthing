@@ -13,7 +13,6 @@ const ChordButton = ({ name, class: cls, bar, change }: ChordButtonProps) => (
   </button>
 );
 
-// Chord sits on the first word only, so the rest of the text can wrap.
 const Seg = ({ seg, change }: { seg: Segment; change?: number }) => {
   if (!seg.chord) return <>{seg.text}</>;
   const [, first, rest] = seg.text.match(/^(\S*)([\s\S]*)$/)!;
@@ -21,7 +20,6 @@ const Seg = ({ seg, change }: { seg: Segment; change?: number }) => {
     <>
       <span class="seg">
         <ChordButton name={seg.chord} class="chord-name" change={change} />
-        {/* Chord after the last word: keep it above the text line */}
         <span class="seg-text">{first || '\u00a0'}</span>
       </span>
       {rest}
@@ -41,9 +39,7 @@ const Bar = ({ bar, index }: { bar: string; index?: number }) => {
   );
 };
 
-// timing: for each bar, [chord, change number] for each chord in it
 type SongLineProps = { line: Line; first?: number; changes: Map<Segment, number>; timing?: [string, number][][] };
-// One box per tab bar. practice.js plays data-tab notes: [place in bar 0-1, string, fret].
 const Tab = ({ line }: { line: TabLine }) => (
   <div class="tab">
     {line.tab.map((b, i) => (
@@ -64,7 +60,6 @@ const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
   'tab' in line ? (
     <Tab line={line} />
   ) : 'bars' in line ? (
-    // CSS shrinks the row to fit --len
     <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
       {line.bars.map((b, i) => (
         <Bar bar={b} index={first === undefined ? undefined : first + i} />
@@ -88,7 +83,6 @@ const Stroke = ({ t }: { t: string }) => (
   </svg>
 );
 
-// One icon per eighth-note slot
 const Strum = ({ pattern }: { pattern: string }) => (
   <button
     type="button"
@@ -105,7 +99,6 @@ const Strum = ({ pattern }: { pattern: string }) => (
   </button>
 );
 
-// Hidden until practice.js runs. Play is outside panel-tools so the grid can place it.
 type PracticeProps = { bpm?: number; time?: Time; strum?: string; capo: number };
 const Practice = ({ bpm = 80, time = '4/4', strum, capo }: PracticeProps) => (
   <>
@@ -160,8 +153,6 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
   </aside>
 );
 
-// Play-along: index of each bar line's first bar, and a number for each chord change.
-// A run of one chord in a section is one change. Its first lyric chord gets the number.
 const playAlong = (song: Song) => {
   let bars = 0;
   let change = 0;
@@ -173,7 +164,6 @@ const playAlong = (song: Song) => {
       first.set(l, bars);
       if ('bars' in l) bars += l.bars.length;
     }
-    // Each lyric chord gets a number. A bar takes the next chord if it matches, else the chord is held.
     const segs = s.lines.flatMap((l) => ('segments' in l ? l.segments.filter((g) => g.chord) : []));
     segs.forEach((g, j) => changes.set(g, change + j));
     let p = -1;

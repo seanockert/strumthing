@@ -2,27 +2,24 @@ import type { Chord } from '../chords';
 
 type Props = { chord: Chord; size?: 'sm' | 'lg'; capo?: number };
 
-// viewBox units. CSS sets the real width.
-const GAP = 40; // between strings
-const LEFT = 40; // x of low E string (room for fret number)
-const NUT = 92; // y of nut / top fret line
-const FRET = 48; // between frets
+const GAP = 40;
+const LEFT = 40;
+const NUT = 92;
+const FRET = 48;
 const FRETS = 5;
 const W = LEFT + GAP * 5 + 30;
 const H = NUT + FRET * FRETS + 14;
 const R = 17;
-const HIT_TOP = NUT - 40; // string tap areas start under the chord name
+const HIT_TOP = NUT - 40;
 
 const sx = (s: number) => LEFT + s * GAP;
 const fy = (f: number) => NUT + (f - 0.5) * FRET;
 
-// Absolute frets for audio: x = muted, 0 = open.
 const absFrets = (c: Chord) =>
   c.frets.map((f) => (f < 0 ? 'x' : f === 0 ? '0' : String(c.baseFret - 1 + f))).join(',');
 
 export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
   const { name, frets, fingers, barre, baseFret } = chord;
-  // Strings that the barre covers at its fret get no own dot.
   const inBarre = (s: number) =>
     !!barre && s >= barre.from && s <= barre.to && frets[s] === barre.fret;
 
@@ -57,7 +54,6 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </text>
       )}
 
-      {/* A path, so audio.js can bend it to vibrate */}
       {frets.map((f, s) => (
         <g class="chord-string" data-string={String(s)} data-muted={f < 0 ? '' : undefined}>
           <path
@@ -82,7 +78,6 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </g>
       ))}
 
-      {/* Barre after strings, so lines do not cover its number. */}
       {barre && (
         <g class="chord-barre">
           <rect
@@ -98,7 +93,6 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
         </g>
       )}
 
-      {/* Last, so on top. Outer areas go to the svg edges, so a swipe can start outside. */}
       {size === 'lg' &&
         frets.map((_, s) => {
           const x = s === 0 ? 0 : sx(s) - GAP / 2;

@@ -1,4 +1,3 @@
-// Text fixes for .cho files. Used by song-index.js (each build) and combine-songs.js.
 export const EXT = /\.(cho|chopro|chordpro|crd|pro|txt)$/i;
 
 const ALIAS = {
@@ -22,7 +21,6 @@ function fixLine(line) {
     const [, name, value] = tag;
     const n = name.toLowerCase();
     if (DROP.includes(n)) return null;
-    // {c: Chorus} is a section label in many files
     if (['c', 'comment', 'ci', 'comment_italic'].includes(n)) {
       return value && SECTION.test(value) ? `[${value.replace(/:$/, '')}]` : `# ${value ?? ''}`;
     }
@@ -31,7 +29,6 @@ function fixLine(line) {
     return value === undefined ? `{${to}}` : `{${to}: ${value}}`;
   }
   if (TAB_ROW.test(line)) return line;
-  // "V1:" -> [Verse 1], "Intro, Verse:" -> [Intro, Verse]
   const short = line.match(/^\s*([VC])(\d+):\s*$/);
   if (short) return `[${short[1] === 'V' ? 'Verse' : 'Chorus'} ${short[2]}]`;
   if (new RegExp(`^\\s*(${WORDS})(\\s*\\d+)?(\\s*,\\s*(${WORDS})(\\s*\\d+)?)*\\s*:\\s*$`, 'i').test(line)) {
@@ -40,13 +37,11 @@ function fixLine(line) {
   return line;
 }
 
-// Returns the fixed text and notes about what to check by hand
 export function fix(text, slug) {
   const notes = [];
   const lines = text
     .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
-    // "{artist: X}[Intro]" and "text[Solo]": the tag or label goes on its own line
     .replace(/^(\s*\{[^}]*\})[ \t]*(\S.*)$/gm, '$1\n$2')
     .replace(new RegExp(`^(.*\\S)[ \\t]*(\\[(?:${WORDS})[^\\]]*\\])[ \\t]*$`, 'gim'), '$1\n$2')
     .split('\n')
@@ -60,7 +55,6 @@ export function fix(text, slug) {
   return { text: out.trim() + '\n', notes };
 }
 
-// Header tags ({title: ...}) and the body (everything else) of a fixed file
 const NOT_HEADER = new RegExp(`^(start_of_|end_of_|sot$|eot$|${WORDS}$)`, 'i');
 export function split(text) {
   const header = new Map();

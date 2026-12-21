@@ -25,7 +25,7 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 | Static PWA **or** Hono API | Hono on Workers, server-rendered HTML | One deploy. Pages are plain HTML, so they cache well for offline. |
 | Separate progress screen | Star songs to learn (Learning list). No chord ticks | One less screen. "I know this" ticks were removed (CHD-24): not used. |
 | Modal for chord diagram | Native `popover` attribute | No JS. Safari 17+ supports it. |
-| Metronome + auto-scroll | Play-along: each bar in time, chord lit | Every song with chords gets play-along. |
+| Metronome + auto-scroll | Play-along: each bar in time, chord lit | Every song with chords gets play-along. 2-beat count-in. Pause (or Space) keeps the bar; Play goes on from it with no count-in; Stop resets. |
 
 ## Stack
 
@@ -164,7 +164,7 @@ Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, sectio
 ## UI rules (for a kid)
 
 - Base font 20px. Titles and chord names bold, 2rem or more.
-- Buttons and tap targets min 56×56px. Play/Stop min 72px.
+- Buttons and tap targets min 56×56px. Play/Pause min 72px.
 - Few controls per screen. Big words, not small icons.
 - High contrast. Dark mode supported.
 - iPad first. Fluid type with `clamp()`. Works from 360px phone to desktop.

@@ -1,4 +1,3 @@
-// window.chordPanel.pick(key): for practice.js
 import { get, set } from './store.js';
 
 export default (signal) => {
@@ -13,7 +12,6 @@ export default (signal) => {
     cards.forEach((c) => (c.hidden = c.dataset.chordCard !== key));
     panel.querySelectorAll('.panel-name').forEach((b) => b.setAttribute('aria-pressed', b.dataset.strum === key));
   };
-  // Lyric and bar chords flash once. Only the panel keeps a selection.
   document.addEventListener(
     'click',
     (e) => {
@@ -22,7 +20,7 @@ export default (signal) => {
       pick(b.dataset.strum);
       if (b.closest('.panel-name')) return;
       b.classList.remove('is-tapped');
-      void b.offsetWidth; // restart the animation
+      void b.offsetWidth;
       b.classList.add('is-tapped');
     },
     { signal },
@@ -30,7 +28,6 @@ export default (signal) => {
   document.addEventListener('animationend', (e) => e.target.classList?.remove('is-tapped'), { signal });
   pick(cards[0]?.dataset.chordCard);
 
-  // Docked panel: tap the handle, or swipe down to fold and up to open
   const docked = matchMedia('(orientation: portrait), (max-width: 55.99rem)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const folded = () => panel.classList.contains('is-folded');
@@ -40,7 +37,6 @@ export default (signal) => {
     hideBtn.setAttribute('aria-label', on ? 'Show chord tools' : 'Hide chord tools');
     set('panel-folded', on ? '1' : '');
   };
-  // The panel morphs from its old size to the new one (app.css: view-transition-name).
   const animateFold = (on) => {
     if (on === folded()) return;
     if (still.matches || !document.startViewTransition) return fold(on);
@@ -50,8 +46,8 @@ export default (signal) => {
     });
   };
 
-  let drag = null; // { id, y, dy }
-  let dragged = false; // the last press was a drag, not a tap
+  let drag = null;
+  let dragged = false;
   panel.addEventListener('pointerdown', (e) => {
     if (!docked.matches || e.button > 0) return;
     if (e.target.closest('button:not([data-hide]), svg, .panel-names')) return;
@@ -64,7 +60,6 @@ export default (signal) => {
       if (!drag || e.pointerId !== drag.id) return;
       drag.dy = e.clientY - drag.y;
       if (Math.abs(drag.dy) > 8) dragged = true;
-      // Follow the finger the way that changes the panel. Resist the other way.
       const changes = drag.dy > 0 !== folded();
       panel.style.transition = 'none';
       panel.style.transform = `translateY(${drag.dy * (changes ? 0.6 : 0.15)}px)`;

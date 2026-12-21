@@ -3,7 +3,6 @@ import { parse, type Song } from './parse';
 
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
 
-// song-index.js already skips bad files. This is a second guard.
 const load = (files: Record<string, string>): Song[] =>
   Object.entries(files)
     .flatMap(([slug, text]) => {

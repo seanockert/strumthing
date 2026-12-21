@@ -1,4 +1,3 @@
-// Storage can be full or blocked: then get gives null, set does nothing.
 
 export const get = (key) => {
   try {
@@ -14,7 +13,7 @@ export const set = (key, value) => {
   } catch {}
 };
 
-export const STAR_KEY = 'starred-songs'; // song slugs, newest star first
+export const STAR_KEY = 'starred-songs';
 
 export function getList(key) {
   try {
@@ -27,14 +26,11 @@ export function getList(key) {
 
 export const setList = (key, list) => set(key, JSON.stringify([...new Set(list)]));
 
-// Cleanup: "I know this" ticks and the "Songs I can play" filter are gone (CHD-24).
-// Remove their old saved data. Safe to delete these lines after 2027-01.
 try {
   localStorage.removeItem('known-chords');
   localStorage.removeItem('can-play-filter');
 } catch {}
 
-// Again when the back button shows a cached page (bfcache)
 export function onShow(fn, signal) {
   fn();
   window.addEventListener('pageshow', (e) => e.persisted && fn(), { signal });

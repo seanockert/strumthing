@@ -11,11 +11,10 @@
   --text: hsl(33, 22%, 10%);
   --muted: hsl(30, 10%, 38%);
   --line: hsl(36, 33%, 85%);
-  /* 3 levels: primary = main action (filled). selected = picked item (tint + ring). neutral = surface. */
   --primary: #0f766e;
   --primary-text: hsl(0, 0%, 100%);
   --selected-bg: hsl(170, 53%, 88%);
-  --now-tint: color-mix(in srgb, var(--primary) 45%, var(--surface)); /* play-along chord, not filled yet */
+  --now-tint: color-mix(in srgb, var(--primary) 45%, var(--surface));
   --chord: hsl(175, 77%, 26%);
   --star: hsl(44, 100%, 44%);
   --chip-bg: hsl(37, 30%, 89%);
@@ -43,15 +42,11 @@
   }
 }
 
-/* Base: 20px on iPad and up, a bit smaller on phones */
 html {
   font-size: clamp(17px, 1rem + 0.5vw, 20px);
-  overflow-y: scroll; /* short pages (Tuner) keep the scrollbar space: no nav shift */
+  overflow-y: scroll;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* Native app feel:
-     - no rubber-band bounce or swipe-back (a sideways strum does not go back a page)
-     - no double-tap zoom, no text select, no long-press callout */
   overscroll-behavior: none;
   touch-action: manipulation;
   -webkit-touch-callout: none;
@@ -68,13 +63,10 @@ a {
   -webkit-user-drag: none;
 }
 
-/* Page change (nav.js): short cross-fade. Nav stays still. */
 ::view-transition-group(*) {
   animation-duration: 0.18s;
 }
 
-/* iOS text size (Settings > Display > Text Size) on phones. 17px at the default size.
-   -webkit-touch-callout: only iOS has it, so macOS Safari keeps the clamp. iPad keeps the clamp. */
 @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
   @media (max-width: 40rem) {
     html {
@@ -97,11 +89,9 @@ body {
   font-weight: 500;
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
-  /* Room for the status bar: black-translucent draws the page under it */
   padding-top: env(safe-area-inset-top);
 }
 
-/* Solid strip under the status bar, so content does not scroll under the clock */
 body::before {
   content: '';
   position: fixed;
@@ -151,7 +141,6 @@ p {
   border: 0;
 }
 
-/* audio.js: after a swipe that iOS did not let play */
 .sound-hint {
   position: fixed;
   bottom: calc(var(--size-2x) + env(safe-area-inset-bottom));
@@ -166,7 +155,6 @@ p {
   box-shadow: var(--shadow);
 }
 
-/* Layout: stack = column, inline = row */
 .stack,
 .stack-2x,
 .inline-half {
@@ -200,7 +188,6 @@ a {
   color: inherit;
 }
 
-/* Page frame */
 .main {
   width: min(100% - 2rem, 72rem);
   margin-inline: auto;
@@ -222,7 +209,6 @@ a {
   align-items: center;
   min-height: var(--tap);
   vertical-align: middle;
-  /* Narrower on small phones, so the 3 links fit */
   padding-inline: clamp(var(--size-base), 5vw, var(--size-2x));
   border-radius: 999px;
   font-size: 1.25rem;
@@ -241,7 +227,6 @@ a {
   color: var(--bg);
 }
 
-/* Installed app: tabs at the bottom, like an iOS tab bar. No scrollbars. */
 @media (display-mode: standalone) {
   .nav {
     position: fixed;
@@ -295,7 +280,6 @@ button {
   transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
-/* Do not stretch buttons in stacks */
 :is(.stack, .stack-2x) > :is(.button, button) {
   align-self: flex-start;
 }
@@ -306,8 +290,6 @@ button:active {
   transition-duration: 0.08s;
 }
 
-
-/* Picked item: tint + ring. Quieter than the main action (Play). */
 .panel-name[aria-pressed='true'],
 .speed-control [aria-pressed='true'],
 .sound-control [aria-pressed='true'],
@@ -352,7 +334,6 @@ button:active {
   font-weight: 800;
 }
 
-/* Chord diagram. lg at 400px gives ~59px string tap areas. */
 .chord {
   display: block;
   height: auto;
@@ -367,7 +348,6 @@ button:active {
 
 .chord-lg {
   width: min(400px, 100%);
-  /* Horizontal swipes strum (audio.js). Vertical swipes still scroll. */
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -416,7 +396,6 @@ button:active {
   cursor: pointer;
 }
 
-/* Song view. Portrait / narrow: one column, chord panel docked at the bottom. */
 .song-page {
   display: flex;
   flex-direction: column;
@@ -434,7 +413,6 @@ button:active {
   padding-block: var(--size-base) var(--size-2x);
 }
 
-/* Header: back, title, star on row 1. Artist, capo, Listen on row 2. */
 .song-header {
   display: flex;
   flex-wrap: wrap;
@@ -489,7 +467,6 @@ button:active {
   min-height: 2.75rem;
 }
 
-/* Strum pattern = Hear button. Play icon, then one arrow per slot. */
 .strum {
   justify-content: space-between;
   gap: 0.2em;
@@ -527,8 +504,6 @@ button:active {
   color: var(--muted);
 }
 
-/* Lyric line. Each chord sits on top of its first word. */
-/* Tab: one box per bar, chord names on top */
 .tab {
   display: flex;
   flex-wrap: wrap;
@@ -543,7 +518,7 @@ button:active {
 
 .tab-bar {
   display: grid;
-  width: min-content; /* the tab sets the width, lyrics wrap */
+  width: min-content;
   gap: var(--size-quarter);
   padding: var(--size-half);
   border-radius: var(--size-base);
@@ -573,7 +548,6 @@ button:active {
   vertical-align: baseline;
 }
 
-/* Higher specificity than the svg .chord-name rule */
 button.chord-name {
   display: flex;
   justify-content: center;
@@ -591,8 +565,6 @@ button.chord-name {
   white-space: nowrap;
 }
 
-/* Bar lines: grid of big chord boxes.
-   Font fits the longest name (--len) in one cell. ~0.62em per bold letter. */
 .bars {
   --cols: 4;
   container-type: inline-size;
@@ -620,7 +592,6 @@ button.chord-name {
   overflow: hidden;
 }
 
-/* Two chords in one bar: stack them */
 .bar-split {
   display: grid;
   grid-template-rows: 1fr 1fr;
@@ -640,7 +611,6 @@ button.chord-name {
   }
 }
 
-/* Tapped chord in the lyrics or bars: one short flash (practice.js adds .is-tapped) */
 button.is-tapped {
   animation: tap-flash 0.45s ease-out;
 }
@@ -652,9 +622,6 @@ button.is-tapped {
   }
 }
 
-/* Chord panel. Portrait dock: a bottom sheet with a handle on top (panel.js folds it).
-   Left: diagram. Right: chord names, then Play + icon pairs, then the strum pattern.
-   No touch scrolling on the sheet: swipes strum or fold it. */
 .chord-panel {
   position: sticky;
   bottom: 0;
@@ -677,7 +644,6 @@ button.is-tapped {
   view-transition-name: chord-panel;
 }
 
-/* Grab bar. The whole top strip is the tap area. */
 .panel-handle {
   grid-area: handle;
   min-width: 0;
@@ -708,7 +674,6 @@ button.is-tapped {
   background: var(--muted);
 }
 
-/* Strings take every swipe: no scroll, no long-press menu */
 .chord-panel .chord-lg {
   touch-action: none;
   -webkit-touch-callout: none;
@@ -725,7 +690,6 @@ button.is-tapped {
   flex-direction: column;
   align-items: center;
   gap: var(--size-half);
-  /* Keep the strings away from the screen edge (system back swipe) */
   padding-inline: var(--size-half);
 }
 
@@ -745,7 +709,6 @@ button.is-tapped {
   min-width: 0;
 }
 
-/* Small diagram button for each song chord */
 .panel-name {
   flex: none;
   padding: var(--size-quarter);
@@ -788,7 +751,6 @@ button.is-tapped {
   fill: currentColor;
 }
 
-/* Flash on each beat. Beat 1 is stronger. */
 .play-button.is-beat {
   box-shadow: 0 0 0 4px var(--primary);
 }
@@ -797,7 +759,6 @@ button.is-tapped {
   box-shadow: 0 0 0 8px var(--primary);
 }
 
-/* Tools join the panel grid */
 .panel-tools {
   display: contents;
 }
@@ -806,7 +767,6 @@ button.is-tapped {
   padding-inline: var(--size-base);
 }
 
-/* Slow / Normal and Chords / Click: segmented pairs of icon buttons */
 .speed-control {
   grid-area: speed;
   display: flex;
@@ -845,7 +805,6 @@ button.is-tapped {
   flex-wrap: nowrap;
 }
 
-/* Phones: diagram left (as tall as the 3 tool rows), tools right, chord names below */
 @media (max-width: 34rem) {
   .chord-panel {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
@@ -865,13 +824,11 @@ button.is-tapped {
     width: 3.25rem;
   }
 
-  /* Rows at the 56px tap minimum */
   .play-button,
   .panel-tools .strum {
     min-height: var(--tap);
   }
 
-  /* Icon pairs fill their column. Two pairs share one row, so each button can be narrower than --tap. */
   :is(.speed-control, .sound-control) button {
     flex: 1;
     width: auto;
@@ -900,7 +857,6 @@ button.is-tapped {
     font-size: 1.125rem;
   }
 
-  /* 8 slots must fit half a phone width */
   .panel-tools .strum {
     gap: 0.1em;
     padding-inline: var(--size-half);
@@ -912,7 +868,6 @@ button.is-tapped {
   }
 }
 
-/* Folded: chord names and Play on one row. Portrait / narrow only. */
 @media (orientation: portrait), (max-width: 55.99rem) {
   .chord-panel.is-folded {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -930,7 +885,6 @@ button.is-tapped {
   }
 }
 
-/* Landscape: song on the left, panel on the right at full height */
 @media (orientation: landscape) and (min-width: 56rem) {
   .song-page {
     display: grid;
@@ -954,7 +908,6 @@ button.is-tapped {
     touch-action: auto;
   }
 
-  /* Icon pairs fill their column */
   :is(.speed-control, .sound-control) button {
     flex: 1;
     width: auto;
@@ -966,7 +919,6 @@ button.is-tapped {
     min-height: 0;
   }
 
-  /* Diagram fills the free height. svg keeps its shape. */
   .panel-card .chord-lg {
     flex: 1 1 0;
     min-height: 0;
@@ -986,13 +938,11 @@ button.is-tapped {
     width: 4.75rem;
   }
 
-  /* Shorter buttons (still above 56px) leave more height for the diagram */
   .chord-panel button {
     min-height: 60px;
   }
 }
 
-/* Audio feedback (audio.js): flash a string on pluck, all strings on strum */
 .chord-string path {
   transition: stroke 0.25s, stroke-width 0.25s;
 }
@@ -1016,26 +966,21 @@ button.is-tapped {
   }
 }
 
-/* Strum preview: the slot that plays now */
 .strum .is-now {
   background: var(--primary);
   color: var(--primary-text);
 }
 
-/* Play-along: the bar or chord that plays now, and its lyric line */
 .bar.is-now,
 .bar-chord.is-now,
 .tab-bar.is-now,
 button.chord-name.is-now {
-  /* practice.js fills the primary colour left to right over the bar, on a light tint */
   background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 100% 100%,
     var(--now-tint);
   color: var(--primary-text);
   box-shadow: var(--shadow);
 }
 
-/* While Play runs (practice.js sets .is-playing on html), other lines fade.
-   Colour only: the text does not move or wrap again. */
 .lyric-line {
   transition: color 0.2s;
 }
@@ -1044,7 +989,6 @@ button.chord-name.is-now {
   color: var(--muted);
 }
 
-/* Chord library: 4 per row, 3 on iPad portrait, 2 on phones */
 .chord-grid {
   --cols: 4;
   display: grid;
@@ -1082,7 +1026,6 @@ button.chord-name.is-now {
   margin-top: var(--size-base);
 }
 
-/* Picker: major and minor chord for each letter, A to G. Two rows: label, then 7 chords. */
 .chord-picker {
   display: grid;
   grid-template-columns: auto repeat(7, minmax(0, 4rem));
@@ -1096,7 +1039,6 @@ button.chord-name.is-now {
   font-size: 0.8rem;
 }
 
-/* 7 must fit a phone row, so narrower than --tap there */
 .picker-chord {
   min-width: 0;
   min-height: 2.75rem;
@@ -1106,13 +1048,11 @@ button.chord-name.is-now {
   font-weight: 900;
 }
 
-/* Minor row: a different tint, so the two rows read apart */
 .picker-chord.is-minor {
   background: var(--chip-bg);
   color: var(--chord);
 }
 
-/* Picker jumps to a tile: room for the sticky nav, then one flash */
 .chord-tile {
   scroll-margin-top: calc(6rem + env(safe-area-inset-top));
 }
@@ -1138,7 +1078,6 @@ button.chord-name.is-now {
   font-weight: 800;
 }
 
-/* Song list */
 .search input {
   width: 100%;
   min-height: var(--tap);
@@ -1174,13 +1113,11 @@ button.chord-name.is-now {
   gap: var(--size-base);
 }
 
-/* Scale the item, not the card: the star is outside the card link */
 .song-item:has(.song-card:active) {
   transform: scale(0.97);
   transition-duration: 0.08s;
 }
 
-/* Phones */
 @media (max-width: 30rem) {
   .picker-label {
     display: none;
@@ -1197,8 +1134,6 @@ button.chord-name.is-now {
   }
 }
 
-/* Title: never break inside a word. --long = letters in the longest word.
-   Font shrinks so that word fits next to the star (3rem). ~0.65em per bold letter. */
 .song-title {
   font-size: max(1.1rem, min(clamp(1.5rem, 1.3rem + 0.75vw, 1.75rem), (100cqi - 3rem) / (var(--long, 8) * 0.65)));
   text-wrap: balance;
@@ -1226,7 +1161,6 @@ button.chord-name.is-now {
   }
 }
 
-/* Star. Picked = filled. */
 .song-item {
   position: relative;
   display: grid;
@@ -1269,7 +1203,6 @@ button.chord-name.is-now {
   fill: currentColor;
 }
 
-/* Tuner. --cents (-50 to 50) moves the needle. The middle band is in tune (±5 cents). */
 .tuner {
   align-items: center;
   gap: var(--size-2x);
@@ -1329,7 +1262,6 @@ button.chord-name.is-now {
   font-weight: 800;
 }
 
-/* Beats the stack rule that puts buttons at the start */
 .tuner > .tuner-start {
   align-self: center;
   min-width: 10rem;
@@ -1346,7 +1278,6 @@ button.chord-name.is-now {
   color: var(--bg);
 }
 
-/* 6 string buttons, low E to high E. The string the tuner hears is picked. */
 .tuner-strings {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1380,10 +1311,8 @@ button.chord-name.is-now {
   }
 }
 
-/* Micro-animations. Off when the device asks for less motion. */
 @media (prefers-reduced-motion: no-preference) {
 
-  /* Page slide like iOS (types set in nav.js). Push: new page in from the right. Pop: old page out to the right. */
   html:active-view-transition-type(push, pop) {
     --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -1433,13 +1362,11 @@ button.chord-name.is-now {
     }
   }
 
-  /* Panel fold / open (panel.js) */
   ::view-transition-group(chord-panel) {
     animation-duration: 0.3s;
     animation-timing-function: cubic-bezier(0.3, 1.2, 0.5, 1);
   }
 
-  /* New chord in the panel: the diagram springs in, then the finger dots pop one by one */
   .panel-card:not([hidden]) {
     animation: card-in 0.25s ease-out;
   }
@@ -1470,12 +1397,10 @@ button.chord-name.is-now {
     animation-delay: 200ms;
   }
 
-  /* Tapped chord in the lyrics or bars: flash and bounce */
   button.is-tapped {
     animation: tap-flash 0.45s ease-out, bounce 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
 
-  /* Play-along: the chord that plays now pops, and so does the strum slot */
   :is(.bar, .bar-chord, button.chord-name).is-now {
     animation: pop-in 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
@@ -1484,7 +1409,6 @@ button.chord-name.is-now {
     animation: bounce 0.15s ease-out;
   }
 
-  /* Star turns on: spin-pop and a ring */
   .star-toggle.is-popping {
     animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
@@ -1499,19 +1423,16 @@ button.chord-name.is-now {
     pointer-events: none;
   }
 
-  /* Tuner: the note jumps when the string gets in tune */
   .is-in-tune .tuner-note {
     animation: bounce 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
 
-  /* Mouse and trackpad: cards lift under the pointer */
   @media (hover: hover) {
     .song-card,
     .chord-tile {
       transition: transform 0.15s, box-shadow 0.15s;
     }
 
-    /* The star is outside the card link: lift the whole item */
     .song-item:hover {
       transform: translateY(-3px);
       transition-duration: 0.15s;

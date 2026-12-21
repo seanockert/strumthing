@@ -1,5 +1,3 @@
-// Runs before dev and deploy (wrangler.jsonc build). Fixes song files in place, then writes src/songs.gen.ts.
-// Each folder in songs/ is a group. "2-rock" shows as "Rock songs", in order 2.
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { parse } from '../src/parse.ts';
 import { EXT, fix, slugify } from './song-fix.js';

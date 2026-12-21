@@ -7,10 +7,10 @@ export default (signal) => {
   const hint = box.querySelector('[data-hint]');
   const strings = [...document.querySelectorAll('[data-tune-string]')];
   const LETTERS = ['E', 'A', 'D', 'G', 'B', 'E'];
-  const IN_TUNE = 5; // cents
-  const HOLD = 1000; // ms to keep the last reading after the sound stops
-  const GATE = 0.002; // RMS. Quieter is not a note. Low: auto gain is off, and the guitar can be at arm's length.
-  const DEAD = 2000; // ms of pure silence (all zeros) after Start = the microphone sends nothing
+  const IN_TUNE = 5;
+  const HOLD = 1000;
+  const GATE = 0.002;
+  const DEAD = 2000;
   let ctx, stream, src, analyser, sink, buf, timer, started;
   let recent = [];
   let heard = 0;
@@ -29,9 +29,7 @@ export default (signal) => {
     say(Math.abs(r.cents) <= IN_TUNE ? 'In tune!' : r.cents < 0 ? 'Too low: tune up' : 'Too high: tune down');
   };
 
-  // 20 times a second. Quiet input is not a note.
   const listen = () => {
-    // iOS can stop the context when the audio session changes. Start it again.
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     analyser.getFloatTimeDomainData(buf);
     let rms = 0;
@@ -51,11 +49,10 @@ export default (signal) => {
   };
 
   async function on() {
-    ctx = window.chordAudio?.context; // in the tap: iOS lets audio start
+    ctx = window.chordAudio?.context;
     if (!ctx) return;
-    // iOS: the "playback" session (audio.js) has no microphone
     if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
-    start.disabled = true; // until the microphone question is answered
+    start.disabled = true;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -66,13 +63,11 @@ export default (signal) => {
       return say('The tuner needs the microphone. Tap Start and choose Allow. No question? Open Settings > Safari > Microphone.');
     }
     start.disabled = false;
-    // The session change can stop the context (iOS). Start it again after the await.
     await ctx.resume().catch(() => {});
     src = ctx.createMediaStreamSource(stream);
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
     buf = new Float32Array(analyser.fftSize);
-    // WebKit only runs nodes that lead to the speakers. A muted gain keeps the analyser running, with no echo.
     sink = ctx.createGain();
     sink.gain.value = 0;
     src.connect(analyser).connect(sink).connect(ctx.destination);
