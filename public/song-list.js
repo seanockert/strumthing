@@ -12,11 +12,8 @@ export default (signal) => {
   const showSongs = () => {
     const starred = getList(STAR_KEY);
     const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-    for (const item of items) {
-      if (!starred.includes(slug(item))) document.getElementById(item.dataset.home).append(item);
-      item.hidden = !words.every((w) => item.dataset.search.includes(w));
-    }
-    learning.append(...starred.map((s) => items.find((i) => slug(i) === s)).filter(Boolean));
+    for (const item of items) item.hidden = !words.every((w) => item.dataset.search.includes(w));
+    learning.replaceChildren(...starred.map((s) => items.find((i) => slug(i) === s)?.cloneNode(true)).filter(Boolean));
     for (const group of document.querySelectorAll('.song-group')) {
       group.hidden = !group.querySelector('.song-item:not([hidden])');
     }
@@ -35,7 +32,7 @@ export default (signal) => {
     clearTimeout(wait);
     wait = setTimeout(() => (showSongs(), keep(input.value.trim())), 150);
   });
-  document.addEventListener('click', (e) => e.target.closest?.('.song-card') && keep(''), { signal });
+  document.addEventListener('click', (e) => e.target.closest?.('.song-card') && location.search && keep(''), { capture: true, signal });
   input.addEventListener('keydown', (e) => e.key === 'Escape' && open(false));
   document.querySelector('[data-search-toggle]')?.addEventListener(
     'click',

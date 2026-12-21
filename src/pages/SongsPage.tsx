@@ -8,8 +8,8 @@ const hasLyrics = (song: Song) =>
   song.sections.some((s) => s.lines.some((l) => 'segments' in l && l.segments.some((g) => /\p{L}/u.test(g.text))));
 const hasTab = (song: Song) => song.sections.some((s) => s.lines.some((l) => 'tab' in l));
 
-const SongCard = ({ song, home, chords }: { song: Song; home: string; chords: boolean }) => (
-  <div class="song-item" data-home={home} data-search={`${song.title} ${song.artist ?? ''}`.toLowerCase()}>
+const SongCard = ({ song, chords }: { song: Song; chords: boolean }) => (
+  <div class="song-item" data-search={`${song.title} ${song.artist ?? ''}`.toLowerCase()}>
     <a class="card song-card" href={`/songs/${song.slug}`}>
       <h3 class="song-title" style={`--long: ${longestWord(song.title)}`}>
         {song.title}
@@ -37,7 +37,7 @@ const Group = ({ title, id, list, chords }: { title: string; id: string; list: S
     <h2>{title}</h2>
     <div class="song-grid" id={id}>
       {list.map((song) => (
-        <SongCard song={song} home={id} chords={chords} />
+        <SongCard song={song} chords={chords} />
       ))}
     </div>
   </section>

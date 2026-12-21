@@ -175,7 +175,7 @@ Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, sectio
 - Two groups: "Learner songs" and "Pop songs".
 - Card for each song: title (large, bold), artist, "Lyrics", "Tab" and "Capo N" badges when they apply. Learner songs also show chord chips. Whole card is the tap target.
 - Chord chips are plain (no known / unknown colours).
-- Star button on each card. Starred songs show first, in a "Learning" group.
+- Star button on each card. Starred songs show first, in a "Learning" group, and stay in their own group too.
 - Sort by title.
 - Layout: `.grid-inline` (cards collapse to one column on small screens).
 
