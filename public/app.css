@@ -480,6 +480,11 @@ button:active {
   color: var(--muted);
 }
 
+.badge-soft {
+  background: var(--chip-bg);
+  color: var(--text);
+}
+
 .badge-capo {
   min-height: 2.75rem;
 }
@@ -1150,7 +1155,6 @@ button.chord-name.is-now {
   display: flex;
   flex-direction: column;
   gap: var(--size-base);
-  min-height: 12rem;
 }
 
 /* Scale the item, not the card: the star is outside the card link */
@@ -1159,12 +1163,8 @@ button.chord-name.is-now {
   transition-duration: 0.08s;
 }
 
-/* One card per row: no empty space under short cards */
+/* Phones */
 @media (max-width: 30rem) {
-  .song-card {
-    min-height: 0;
-  }
-
   .picker-label {
     display: none;
   }
@@ -1192,22 +1192,6 @@ button.chord-name.is-now {
   margin-top: calc(var(--size-half) * -1);
   color: var(--muted);
   font-size: 1.1rem;
-}
-
-.level-dots {
-  display: inline-flex;
-  gap: 0.3rem;
-}
-
-.dot {
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--muted);
-}
-
-.dot.is-on {
-  background: var(--muted);
 }
 
 .song-card .chip {

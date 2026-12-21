@@ -1,8 +1,7 @@
 import { songGroups } from './songs.gen';
 import { parse, type Song } from './parse';
 
-const byLevelThenTitle = (a: Song, b: Song) =>
-  a.level - b.level || a.title.localeCompare(b.title);
+const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
 
 // song-index.js already skips bad files. This is a second guard.
 const load = (files: Record<string, string>): Song[] =>
@@ -15,10 +14,10 @@ const load = (files: Record<string, string>): Song[] =>
         return [];
       }
     })
-    .sort(byLevelThenTitle);
+    .sort(byTitle);
 
 export const groups = songGroups.map(({ id, title, files }) => ({ id, title, songs: load(files) }));
 
-export const songs: Song[] = groups.flatMap((g) => g.songs).sort(byLevelThenTitle);
+export const songs: Song[] = groups.flatMap((g) => g.songs).sort(byTitle);
 
 export const getSong = (slug: string): Song | undefined => songs.find((s) => s.slug === slug);

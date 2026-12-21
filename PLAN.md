@@ -65,7 +65,6 @@ All routes return full HTML. No JSON API in v1.
 ```
 {title: Amazing Grace}
 {artist: Traditional}
-{level: 1}
 {bpm: 80}
 {time: 3/4}
 {strum: D - D U D U}
@@ -133,7 +132,6 @@ Chords-only song. One chord per bar:
 ```
 {title: Some Modern Song}
 {artist: Some Artist}
-{level: 2}
 {capo: 1}
 {bpm: 95}
 {strum: D - D U - U D U}
@@ -151,7 +149,7 @@ Parser output:
 ```ts
 type Song = {
   slug: string; title: string; artist?: string;
-  level: 1 | 2 | 3; bpm?: number; time: '4/4' | '3/4' | '6/8'; strum?: string;
+  bpm?: number; time: '4/4' | '3/4' | '6/8'; strum?: string;
   capo: number; listen?: string; hasLyrics: boolean;
   chords: string[];          // unique, in first-use order
   sections: {
@@ -161,7 +159,7 @@ type Song = {
 };
 ```
 
-Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen`, section tags, `[Chord]`, `| bar |` lines. Ignore other tags.
+Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, section tags, `[Chord]`, `| bar |` lines. Ignore other tags.
 
 ## UI rules (for a kid)
 
@@ -175,10 +173,10 @@ Parse supports only: `title`, `artist`, `level`, `bpm`, `strum`, `capo`, `listen
 
 ### 1. Song list (`/`)
 - Two groups: "Learner songs" and "Pop songs".
-- Card for each song: title (large, bold), artist, level dots, chord chips, "Capo N" when set. Whole card is the tap target.
+- Card for each song: title (large, bold), artist, "Lyrics", "Tab" and "Capo N" badges when they apply. Learner songs also show chord chips. Whole card is the tap target.
 - Chord chips are plain (no known / unknown colours).
 - Star button on each card. Starred songs show first, in a "Learning" group.
-- Sort by level, then title.
+- Sort by title.
 - Layout: `.grid-inline` (cards collapse to one column on small screens).
 
 ### 2. Song view (`/songs/:slug`)
@@ -275,8 +273,8 @@ Each folder in `songs/` is a group. `2-rock/` shows as "Rock songs", in order 2.
 ## Seed songs
 
 **Learner songs** (easy songs a child knows):
-- Full lyrics. Level 1: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Twinkle Twinkle, Oh When the Saints, Happy Birthday, If You're Happy and You Know It, Mary Had a Little Lamb, This Old Man, Incy Wincy Spider. Level 2: Waltzing Matilda
-- Chords only. Level 1: You Are My Sunshine, Kookaburra. Level 2: Home Among the Gumtrees
+- Full lyrics: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Twinkle Twinkle, Oh When the Saints, Happy Birthday, If You're Happy and You Know It, Mary Had a Little Lamb, This Old Man, Incy Wincy Spider, Waltzing Matilda
+- Chords only: You Are My Sunshine, Kookaburra, Home Among the Gumtrees
 
 **Pop songs** (chords only, beginner versions with capo):
 - Ed Sheeran: Perfect, Thinking Out Loud, Photograph, Shape of You (simplified)

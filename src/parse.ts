@@ -14,7 +14,6 @@ export type Song = {
   slug: string;
   title: string;
   artist?: string;
-  level: 1 | 2 | 3;
   bpm?: number; // 6/8: dotted-quarter beats
   time: Time;
   strum: string;
@@ -230,7 +229,6 @@ export function parse(slug: string, text: string): Song {
 
   if (!meta.title) throw new Error(`Song "${slug}" has no {title: ...} tag`);
 
-  const level = Number.parseInt(meta.level, 10);
   const capo = Number.parseInt(meta.capo, 10);
   const bpm = Number.parseFloat(meta.bpm);
   const time = (['4/4', '3/4', '6/8'].includes(meta.time) ? meta.time : '4/4') as Time;
@@ -267,7 +265,6 @@ export function parse(slug: string, text: string): Song {
     slug,
     title: meta.title,
     ...(meta.artist && { artist: meta.artist }),
-    level: (Number.isNaN(level) ? 1 : clamp(level, 1, 3)) as 1 | 2 | 3,
     ...(Number.isFinite(bpm) && bpm > 0 && { bpm }),
     time,
     strum: meta.strum || STRUM[time],
