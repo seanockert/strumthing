@@ -194,7 +194,8 @@ export default (signal) => {
     show();
   }
 
-  const pause = () => ((paused = cur), stop());
+  // Pause in the first count-in, before a bar lit, is a plain stop
+  const pause = () => ((paused = lit.length ? cur : null), stop());
   const toggle = () => (mode === 'song' ? pause() : start('song'));
   play.addEventListener('click', toggle);
   halt.addEventListener('click', () => {
