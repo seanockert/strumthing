@@ -2,8 +2,7 @@
 
 export const OPEN = [40, 45, 50, 55, 59, 64]; // standard tuning as MIDI notes, low E to high E
 
-// Frequency in Hz of the pitch in buf, or null when there is no clear pitch.
-// min / max: search range in Hz. buf must hold 2 periods of min.
+// buf must hold 2 periods of min. null: no clear pitch.
 export function detect(buf, sampleRate, min = 60, max = 500) {
   const tauMin = Math.floor(sampleRate / max);
   const tauMax = Math.min(Math.ceil(sampleRate / min), Math.floor(buf.length / 2) - 1);
@@ -33,7 +32,6 @@ export function detect(buf, sampleRate, min = 60, max = 500) {
   return null;
 }
 
-// Nearest open string to a frequency, and how far off it is in cents (+ = sharp).
 export function nearest(freq) {
   const midi = 69 + 12 * Math.log2(freq / 440);
   let string = 0;

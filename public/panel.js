@@ -1,5 +1,4 @@
-// Song page chord panel: show the picked chord, flash tapped chords, fold / open.
-// API: window.chordPanel = { pick(key) }. practice.js calls it in play-along. Page script (nav.js).
+// window.chordPanel.pick(key): for practice.js
 import { get, set } from './store.js';
 
 export default (signal) => {
@@ -9,7 +8,6 @@ export default (signal) => {
   const hideBtn = panel.querySelector('[data-hide]');
   hideBtn.hidden = false;
 
-  // Show the chord's card and press its panel name. audio.js strums it.
   const pick = (key) => {
     if (!cards.some((c) => c.dataset.chordCard === key)) return;
     cards.forEach((c) => (c.hidden = c.dataset.chordCard !== key));
@@ -32,8 +30,7 @@ export default (signal) => {
   document.addEventListener('animationend', (e) => e.target.classList?.remove('is-tapped'), { signal });
   pick(cards[0]?.dataset.chordCard);
 
-  // Fold / open the docked panel (portrait or narrow). Folded: chord names and Play only. Saved.
-  // Tap the handle, or swipe the handle or panel background: down folds, up opens.
+  // Docked panel: tap the handle, or swipe down to fold and up to open
   const docked = matchMedia('(orientation: portrait), (max-width: 55.99rem)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const folded = () => panel.classList.contains('is-folded');

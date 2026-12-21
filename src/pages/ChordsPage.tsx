@@ -33,8 +33,7 @@ const Group = ({ title, note, ids }: { title: string; note?: string; ids: string
   </section>
 );
 
-// One row of the picker. Tap: hear the chord (audio.js, data-strum) and jump to its diagram.
-// Label and chords join the picker grid, so the two rows line up.
+// Fragment: label and chords join the picker grid, so the two rows line up.
 const PickerRow = ({ label, suffix }: { label: string; suffix: string }) => (
   <>
     <h2 class="section-label picker-label">{label}</h2>

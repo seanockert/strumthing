@@ -1,9 +1,7 @@
-// Register the service worker (/sw.js, made by the server). It makes the app work offline.
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
-// Native app feel.
 (() => {
   // Block pinch zoom. iOS Safari ignores user-scalable=no. No touchmove listener: it would slow scrolling.
   const block = (e) => e.preventDefault();
@@ -27,8 +25,7 @@ if ('serviceWorker' in navigator) {
     }
     label.click();
   };
-  // Keep the screen on while a page with data-awake shows (song, tuner). iOS drops the lock when the app hides.
-  // pagechange: nav.js put a new page in.
+  // iOS drops the wake lock when the app hides
   if (navigator.wakeLock) {
     let lock;
     const wake = async () => {

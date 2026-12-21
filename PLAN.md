@@ -11,10 +11,9 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 
 ## Not in scope (v1)
 
-- Accounts and login (except one password for the edit form, phase 4).
+- Accounts and login.
 - Tabs (fret-by-fret notation). Chords only.
 - Mic feedback on his playing (the tuner is the only mic use), games, video lessons. Use JustinGuitar for lessons.
-- Copyrighted lyrics. Modern songs get chords and sections only.
 - Left-handed diagrams.
 - A song API. None is usable (see "Song source").
 
@@ -27,15 +26,14 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 | Static PWA **or** Hono API | Hono on Workers, server-rendered HTML | One deploy. Pages are plain HTML, so they cache well for offline. |
 | Separate progress screen | Star songs to learn (Learning list). No chord ticks | One less screen. "I know this" ticks were removed (CHD-24): not used. |
 | Modal for chord diagram | Native `popover` attribute | No JS. Safari 17+ supports it. |
-| Metronome + auto-scroll + next chord | Metronome + auto-scroll only | See "Not in scope". |
+| Metronome + auto-scroll | Play-along: each bar in time, chord lit | Every song with chords gets play-along. |
 
 ## Stack
 
 - **Hono** on Cloudflare Workers. `hono/jsx` for server-rendered pages.
 - **Bun** for packages and scripts: `bun install`, `bun run dev`, `bun run deploy`, `bun run typecheck`.
 - **Workers Static Assets** for CSS, JS, icons, manifest, service worker.
-- **No database in v1.** Songs are `.cho` files in the repo, imported at build time. Add or remove a song = add or remove its file in `songs/learner/` or `songs/pop/`, then commit + `wrangler deploy`.
-- **KV** (phase 4 only) if you want to add songs from your phone.
+- **No database in v1.** Songs are `.cho` files in the repo, imported at build time. Add a song = put its file in a folder in `songs/`, then commit + `wrangler deploy`. Each folder is a group on the song list.
 - **localStorage** for starred songs. One device, so no sync.
 - **Chord data:** `@tombatossals/chords-db` (MIT, check before ship). Copy only the ~30 open chords into `src/chords.ts` to keep the bundle small.
 - **Client JS:** small plain files in `public/`, one per job (see "Client JS"). No build step, no framework.
@@ -48,8 +46,8 @@ No API works:
 - Hooktheory API: needs login. Gives progressions, not full songs.
 
 So we write the songs ourselves:
-- **Learner songs** (easy songs a child knows): full lyrics with chords if public domain. Chords and sections only if in copyright.
-- **Pop songs** (Ed Sheeran, Bruno Mars, others): chords, sections, capo, strum and a Listen link only. Chord progressions are fine to store. Lyrics are not. He plays along with the recording.
+- **Learner songs** (easy songs a child knows): full lyrics with chords.
+- **Pop songs** (Ed Sheeran, Bruno Mars, others): chords with or without lyrics, sections, capo, strum and a Listen link. He plays along with the recording.
 - You check pop chord sheets by ear before they go live.
 
 ## Routes
@@ -85,7 +83,8 @@ That [G]saved a wretch like [D]me
 `strum`: one token per eighth note for one bar (8 for 4/4, 6 for 3/4 and 6/8). D = down, U = up, - = rest.
 
 In a lyric section, a bar line gives the bars of the lyric line below it, for play-along. The page does not show it.
-Every lyric line has one. Its chord order must match the line's chords (a chord held from the line before is not a new chord).
+Optional. Its chord order must match the line's chords (a chord held from the line before is not a new chord).
+No bar line: each chord in the line is one bar. A line with no chords is one bar of the held chord.
 
 Pasted chord sheet (the common web format). The user pastes it under the tags of a `.cho` file. Tags still work.
 
@@ -107,9 +106,8 @@ G  D  Em  C  x2
 - A chord line with no lyric line below it shows as bars, one chord per bar. `x2` at the end shows the line 2 times.
 - `[Verse]`, `[Chorus 2]` or `Verse:` on its own line starts a section. `[G]` on its own line is a chord.
 - A chord that is not in `src/chords.ts` shows its name only: no diagram, no sound.
-- A song with a lyric line that has no `|` bar line above it has no play-along. Play is the metronome and auto-scroll.
 
-Chords-only song (for copyrighted songs). One chord per bar:
+Chords-only song. One chord per bar:
 
 ```
 {title: Some Modern Song}
@@ -214,9 +212,9 @@ Plain JS, no build step, no framework. One file per job. Each file under ~200 li
 |---|---|---|
 | `audio.js` | all pages | Karplus-Strong sound, tap to strum / pluck |
 | `store.js` | (imported) | Saved lists in localStorage, `onShow` |
-| `song-list.js` | `/` | Learning group (starred songs) |
+| `song-list.js` | `/` | Learning group (starred songs), search |
 | `stars.js` | `/`, song page | Star buttons (`starred-songs`), sends `stars-change` |
-| `practice.js` | song page | Chord panel, metronome, auto-scroll, wake lock, strum preview |
+| `practice.js` | song page | Play-along, speed, Chords / Click, strum preview |
 
 Page scripts are ES modules (`type="module"`). `audio.js` and `practice.js` are classic deferred scripts.
 
@@ -239,8 +237,7 @@ strumthing/
       Layout.tsx
       ChordDiagram.tsx
       SongCard.tsx
-  songs/learner/*.cho  # Learner songs group
-  songs/pop/*.cho      # Pop songs group
+  songs/<group>/*.cho  # one folder per song list group
   scripts/song-index.js  # writes src/songs.gen.ts
   public/
     styles.css  app.css  *.js  sw.js  manifest.webmanifest  icons/
@@ -250,13 +247,15 @@ strumthing/
 
 Import `.cho` files as text with a wrangler `rules` entry (`type: "Text"`, `globs: ["**/*.cho"]`).
 The wrangler `build` command runs `scripts/song-index.js` before `dev` and `deploy`, and again in dev when `songs/` changes.
-The folder sets the group. The file name sets the slug, so the same name in two folders is an error.
+The script also fixes common problems in place: file name (lower-case, `.cho`), short ChordPro tags (`{t:}`, `{st:}`, `{soc}`, `{c: Chorus}`), Windows line ends, a missing title (from the file name).
+A file that still does not parse is skipped with a warning. The build does not fail.
+Each folder in `songs/` is a group. `2-rock/` shows as "Rock songs", in order 2. The file name sets the slug: the same name in two folders is skipped.
 
 ## Seed songs
 
 **Learner songs** (easy songs a child knows):
-- Public domain, full lyrics. Level 1: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Twinkle Twinkle, Oh When the Saints, Happy Birthday, If You're Happy and You Know It, Mary Had a Little Lamb, This Old Man, Incy Wincy Spider. Level 2: Waltzing Matilda
-- In copyright, chords only. Level 1: You Are My Sunshine, Kookaburra. Level 2: Home Among the Gumtrees
+- Full lyrics. Level 1: Row Row Row Your Boat, Old MacDonald Had a Farm, Jingle Bells, Twinkle Twinkle, Oh When the Saints, Happy Birthday, If You're Happy and You Know It, Mary Had a Little Lamb, This Old Man, Incy Wincy Spider. Level 2: Waltzing Matilda
+- Chords only. Level 1: You Are My Sunshine, Kookaburra. Level 2: Home Among the Gumtrees
 
 **Pop songs** (chords only, beginner versions with capo):
 - Ed Sheeran: Perfect, Thinking Out Loud, Photograph, Shape of You (simplified)
@@ -268,9 +267,8 @@ The folder sets the group. The file name sets the slug, so the same name in two 
 1. **Chord library.** Hono app, Layout, ChordDiagram, `/chords`, "I know this" ticks. Deploy to Workers. *Done when:* page opens on iPad and shows 8 easy chords correctly.
 2. **Songs.** Parser, song list with chips and filter, song view with popovers and chord strip. *Done when:* 6 seed songs render and the filter works.
 3. **Practice.** Metronome, auto-scroll, wake lock. *Done when:* metronome stays in time for 5 min and the screen does not sleep.
-4. **Offline + optional edit.** Manifest, service worker, Home Screen icon. Optional: move songs to KV, add `/edit` form behind Hono `basicAuth` so you can add songs from your phone. *Done when:* app opens in airplane mode.
+4. **Offline.** Manifest, service worker, Home Screen icon. *Done when:* app opens in airplane mode.
 
 ## Open questions
 
 - Which songs is he learning now, and which chords does he know?
-- Phase 4 edit form: needed, or is commit + deploy fine?

@@ -1,8 +1,5 @@
-// Tuner page. Start: listen on the microphone, show the nearest string, a needle and a hint.
-// String buttons play the open string (audio.js), with or without the microphone.
 import { detect, nearest, OPEN } from './pitch.js';
 
-// Page script (nav.js): stops the microphone when the page goes.
 export default (signal) => {
   const box = document.querySelector('[data-tuner]');
   const start = box.querySelector('[data-start]');
@@ -22,7 +19,6 @@ export default (signal) => {
   const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
   const say = (text) => (hint.textContent = text);
 
-  // One reading: string index and cents, or null to clear.
   const show = (r) => {
     box.classList.toggle('is-hearing', !!r);
     box.classList.toggle('is-in-tune', !!r && Math.abs(r.cents) <= IN_TUNE);

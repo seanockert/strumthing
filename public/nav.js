@@ -1,7 +1,6 @@
 // In-app links: fetch the page and swap the body, no full page load. The audio context lives on, so a tap
 // on a link unlocks audio for the next page (iOS needs a tap, a swipe does not count).
-// Page scripts: <script type="module" data-page src>. Each exports init(signal). The router calls it for
-// each page. The signal aborts when the page goes: remove document and window listeners, stop audio.
+// Page scripts (<script data-page>) export init(signal). signal aborts when the page goes.
 // history.state: { from: path of the page before, y: scroll position to restore }.
 let page;
 let path = location.pathname; // page on show. Back or forward to the same path is a jump in the page.
@@ -18,7 +17,6 @@ async function start() {
   }
 }
 
-// Show url. push: a new history entry (link), else back or forward (y = scroll position).
 async function go(url, push, y = 0) {
   const n = ++last;
   let doc;
@@ -61,7 +59,6 @@ document.addEventListener('click', (e) => {
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   if (a.target || a.hasAttribute('download')) return;
   const url = new URL(a.href);
-  // Other sites and jumps in this page: the browser does it
   if (url.origin !== location.origin || (url.pathname === location.pathname && url.hash)) return;
   e.preventDefault();
   history.replaceState({ ...history.state, y: scrollY }, '');

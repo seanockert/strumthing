@@ -1,10 +1,4 @@
-// Chord audio: Karplus-Strong plucked strings. No sample files.
-// Guitar sound: bright pick noise with a pick position comb, a body of short resonances and a little room
-// (one convolver), a small stereo spread, a new pluck stops the old note on the same string, and small
-// random changes in timing and level.
-// Taps on chord diagrams: strings.js.
-// API: window.chordAudio = { strum(frets, capo?, { up, gain, when }), pluck(midi, when, gain, s), cancel(),
-// context, noteFor, parseFrets, GAP }. cancel: drop notes that are queued but not started.
+// Karplus-Strong plucked strings. API: window.chordAudio.
 // context is a getter: it makes and resumes the AudioContext. Call it in a user gesture.
 
 (() => {
@@ -22,7 +16,6 @@
   let held = []; // plays asked for before the context runs: { fn, at }
   let warm = 0; // context time when the output is ready. iOS needs ~0.15s after start to switch it on.
 
-  // MIDI note for a string, or null when muted.
   const noteFor = (s, fret, capo = 0) => {
     if (fret == null || fret === 'x' || fret === '' || fret < 0) return null;
     const n = Number(fret);
@@ -61,7 +54,6 @@
     return ctx;
   }
 
-  // Run fn now if the context runs, else when it starts.
   const ready = (fn) => {
     if (ensure().state === 'running') fn();
     else held.push({ fn, at: performance.now() });
@@ -87,7 +79,6 @@
   ];
   const ROOM = 0.1; // room level against the direct sound
 
-  // Impulse for the guitar body and a small room: direct sound + decaying modes + a short room tail.
   function guitarBody() {
     const sr = ctx.sampleRate;
     const len = Math.floor(sr * 0.6);
@@ -116,7 +107,6 @@
     return buf;
   }
 
-  // Render one plucked note into a buffer.
   function render(midi) {
     const sr = ctx.sampleRate;
     const freq = 440 * 2 ** ((midi - 69) / 12);
@@ -154,7 +144,7 @@
   // Buffers of a note. A new note renders 1 buffer now (fast first strum) and the rest after the tap.
   function buffers(midi) {
     let bufs = cache.get(midi);
-    cache.delete(midi); // put it last: most recently played
+    cache.delete(midi); // re-add last: LRU
     if (!bufs) {
       bufs = [render(midi)];
       const more = () => bufs.length < VARIANTS && (bufs.push(render(midi)), setTimeout(more, 30));
@@ -165,7 +155,7 @@
     return bufs;
   }
 
-  // Play a note. s: string index. A new note on string s stops its old note, as a pick or finger does.
+  // A new note on string s stops its old note, as a finger does
   function pluck(midi, when = 0, gain = 1, s = null) {
     if (!ctx || ctx.state !== 'running') return ready(() => pluck(midi, when, gain, s));
     const bufs = buffers(midi);
@@ -179,7 +169,6 @@
     const vol = ctx.createGain();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     vol.gain.value = gain;
-    // Small stereo spread: low strings a little left, high strings a little right.
     const pan = new StereoPannerNode(ctx, { pan: s == null ? 0 : (s - 2.5) * 0.08 });
     src.connect(vol).connect(pan).connect(out);
     src.start(t);
@@ -192,7 +181,6 @@
     };
   }
 
-  // Drop notes that are queued but not started, and plays that wait for the context.
   function cancel() {
     held = [];
     if (!ctx) return;

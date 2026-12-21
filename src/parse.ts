@@ -1,14 +1,11 @@
-// Parse a ChordPro subset (.cho) into a Song. See PLAN.md "Song format".
-// Also reads pasted chord sheets: a line of chord names above a lyric line.
+// ChordPro subset and pasted chord sheets. See PLAN.md "Song format".
 
 export type Segment = { chord?: string; text: string };
-// timing: the bars of a lyric line, for play-along. Not shown.
+// timing: bars of a lyric line, for play-along. Not shown.
 export type Line = { segments: Segment[]; timing?: string[] } | { bars: string[] };
 export type Section = { label: string; lines: Line[] };
 export type Time = '4/4' | '3/4' | '6/8';
 
-// Eighth-note strum slots in one bar.
-export const barSlots: Record<Time, number> = { '4/4': 8, '3/4': 6, '6/8': 6 };
 
 export type Song = {
   slug: string;
@@ -28,7 +25,7 @@ const SECTIONS = ['verse', 'chorus', 'bridge', 'intro', 'outro'];
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-// Parse "A[G]mazing [G7]grace" into segments. No empty first segment.
+// "A[G]mazing [G7]grace"
 function parseSegments(line: string): Segment[] {
   const segments: Segment[] = [];
   const re = /\[([^\]]*)\]/g;
@@ -46,7 +43,7 @@ function parseSegments(line: string): Segment[] {
   return segments;
 }
 
-// Parse "| G | G D | Em |" into ['G', 'G D', 'Em'].
+// "| G | G D | Em |" -> ['G', 'G D', 'Em']
 function parseBars(line: string): string[] {
   return line
     .split('|')
@@ -54,30 +51,29 @@ function parseBars(line: string): string[] {
     .filter(Boolean);
 }
 
-// A chord name on a chord sheet: G, F#m7, Cadd9, Bbmaj7, D/F#.
+// G, F#m7, Cadd9, Bbmaj7, D/F#
 const CHORD = /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add|[#b]?\d)*(?:\/[A-G][#b]?)?$/;
-// Not a chord, but allowed on a chord line: x2, (x2), N.C., -
+// Allowed on a chord line: x2, (x2), N.C., -
 const FILLER = /^(?:\(?x\d+\)?|N\.?C\.?|-+)$/i;
 const NAMED = /^((?:pre-?chorus|verse|chorus|bridge|intro|outro|interlude|instrumental|solo|hook|refrain)(?:\s+\d+)?)\s*:$/i;
 
-// Chord names of a chord-only line ("G    D/F#   Em"). Empty: not a chord line.
+// Empty: not a chord line
 function chordLine(line: string): string[] {
   const words = line.split(/\s+/).filter(Boolean);
   if (!words.every((w) => CHORD.test(w) || FILLER.test(w))) return [];
   return words.filter((w) => CHORD.test(w));
 }
 
-// "G D Em C x2": how many times to play the line. 1 with no "x" word.
+// "G D Em C x2" -> 2
 const repeats = (line: string) => clamp(Number(line.match(/\(?x(\d+)\)?\s*$/i)?.[1] ?? 1), 1, 8);
 
-// Section label of "[Verse]", "[Chorus 2]" or "Verse:". "[G]" is a chord, not a label.
+// "[Verse]", "[Chorus 2]" or "Verse:". "[G]" is a chord.
 function sectionLabel(line: string): string | undefined {
   const label = line.match(/^\[([^\]]+)\]$/)?.[1].trim();
   if (label) return CHORD.test(label) ? undefined : label;
   return line.match(NAMED)?.[1];
 }
 
-// A plain lyric line: text with no tag, label, bar line or chords.
 const isLyric = (line: string) =>
   line !== '' &&
   !/^[#{|]/.test(line) &&
@@ -85,8 +81,7 @@ const isLyric = (line: string) =>
   sectionLabel(line) === undefined &&
   chordLine(line).length === 0;
 
-// Put each chord of a chord line on the lyric character below it.
-// A chord above a space moves to the next word. A chord after the end of the lyrics goes last.
+// A chord above a space moves to the next word. A chord after the lyrics goes last.
 function overLyrics(chordRow: string, lyricRow: string): Segment[] {
   const indent = lyricRow.length - lyricRow.trimStart().length;
   const lyric = lyricRow.trim();
@@ -154,7 +149,7 @@ export function parse(slug: string, text: string): Song {
       written.add(l);
       current.lines.push(l);
     } else if (names.length) {
-      // Pasted sheet. Lyric line below: chords above the words. No lyric line: one bar for each chord.
+      // Pasted sheet. No lyric line below: one bar per chord.
       names.forEach(addChord);
       const below = rows[i + 1] ?? '';
       if (isLyric(below.trim())) current.lines.push({ segments: overLyrics(rows[i], rows[++i]) });
@@ -171,22 +166,25 @@ export function parse(slug: string, text: string): Song {
   const level = Number.parseInt(meta.level, 10);
   const capo = Number.parseInt(meta.capo, 10);
   const bpm = Number.parseFloat(meta.bpm);
-  const time = (Object.hasOwn(barSlots, meta.time ?? '') ? meta.time : '4/4') as Time;
-  // A section with lyrics: each "|" bar line is the timing of the lyric line below it
+  const time = (['4/4', '3/4', '6/8'].includes(meta.time) ? meta.time : '4/4') as Time;
+  // Lyric line timing: the "|" bar lines above it, else one bar per chord, else the held chord
+  let held: string | undefined;
+  const lastChord = (bars: string[]) => bars.at(-1)?.split(' ').at(-1) ?? held;
   for (const s of sections) {
-    if (!s.lines.some((l) => 'segments' in l)) continue;
+    const lyric = s.lines.some((l) => 'segments' in l);
     let bars: string[] = [];
     const lines: Line[] = [];
     for (const l of s.lines) {
-      if ('bars' in l && written.has(l)) {
-        bars.push(...l.bars);
-        continue;
-      }
       if ('bars' in l) {
-        lines.push(l); // pasted chord line: shown
+        held = lastChord(l.bars);
+        if (lyric && written.has(l)) bars.push(...l.bars);
+        else lines.push(l);
         continue;
       }
-      lines.push(bars.length ? { ...l, timing: bars } : l);
+      const own = l.segments.flatMap((g) => (g.chord ? [g.chord] : []));
+      const timing = bars.length ? bars : own.length ? own : held ? [held] : [];
+      held = lastChord(timing);
+      lines.push({ ...l, timing });
       bars = [];
     }
     s.lines = lines;

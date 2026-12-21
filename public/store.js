@@ -1,4 +1,4 @@
-// localStorage helpers for page scripts. Storage can be full or blocked: then get gives null, set does nothing.
+// Storage can be full or blocked: then get gives null, set does nothing.
 
 export const get = (key) => {
   try {
@@ -16,7 +16,6 @@ export const set = (key, value) => {
 
 export const STAR_KEY = 'starred-songs'; // song slugs, newest star first
 
-// Return a saved string list. Bad or missing data gives [].
 export function getList(key) {
   try {
     const list = JSON.parse(get(key) || '[]');
@@ -35,7 +34,7 @@ try {
   localStorage.removeItem('can-play-filter');
 } catch {}
 
-// Run fn now, and again when the back button shows a cached page, until signal aborts.
+// Again when the back button shows a cached page (bfcache)
 export function onShow(fn, signal) {
   fn();
   window.addEventListener('pageshow', (e) => e.persisted && fn(), { signal });

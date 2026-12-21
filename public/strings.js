@@ -1,9 +1,5 @@
-// Taps on chord diagrams. Sound: audio.js (load it first).
-// - .string-hit[data-string=n] in svg[data-frets]: pluck string n. Hold and swipe to pluck each string the pointer crosses.
-// - [data-strum=G]: strum the first svg[data-chord=G] on the page.
-// - Any other part of svg[data-frets]: strum it.
-// svg attrs: data-frets="x,3,2,0,1,0" (low E to high E, x = muted), data-capo (optional), data-chord.
-// Strings flash and bend on a pluck.
+// Taps on chord diagrams: pluck a string, swipe across strings, or strum. Load audio.js first.
+// [data-strum=G]: strum the first svg[data-chord=G] on the page.
 
 (() => {
   const { strum, pluck, noteFor, parseFrets, GAP } = window.chordAudio;
@@ -78,7 +74,6 @@
     wobble(g);
   }
 
-  // String index of the tap area under a screen point, or null.
   function stringAt(svg, x, y) {
     const m = svg.getScreenCTM();
     if (!m) return null;

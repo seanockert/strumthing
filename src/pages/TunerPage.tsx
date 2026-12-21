@@ -1,6 +1,6 @@
 import { Layout } from '../components/Layout';
 
-// Low E to high E. Index = string index in public/pitch.js OPEN.
+// Index = string index in public/pitch.js OPEN
 const STRINGS = [
   { name: 'E', note: 'low' },
   { name: 'A', note: '' },
@@ -10,7 +10,7 @@ const STRINGS = [
   { name: 'E', note: 'high' },
 ];
 
-// Needle position: --cents on [data-tuner], set by tuner.js.
+// tuner.js sets --cents on [data-tuner]
 export const TunerPage = () => (
   <Layout title="Tuner" active="tuner" awake>
     <h1 class="sr-only">Tuner</h1>

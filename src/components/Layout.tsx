@@ -1,8 +1,8 @@
 import { html } from 'hono/html';
 import type { Child } from 'hono/jsx';
+import { Search } from './Icons';
 
-// bare: no nav or page frame (song page has its own back link).
-// awake: keep the screen on while the page shows (pwa.js).
+// bare: no nav (song page has a back link). awake: keep the screen on (pwa.js).
 type Props = { title: string; active?: 'songs' | 'chords' | 'tuner'; bare?: boolean; awake?: boolean; children: Child };
 
 export const Layout = ({ title, active, bare, awake, children }: Props) => html`<!doctype html>${(
@@ -37,6 +37,9 @@ export const Layout = ({ title, active, bare, awake, children }: Props) => html`
           </a>
           <a href="/tuner" class="nav-link" aria-current={active === 'tuner' ? 'page' : undefined}>
             Tuner
+          </a>
+          <a href="/#search" class="nav-link nav-search" data-search-toggle aria-label="Search songs" title="Search songs">
+            <Search />
           </a>
         </nav>
       )}

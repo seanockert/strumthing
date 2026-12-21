@@ -1,10 +1,5 @@
-// Song page: Play, Slow / Normal, strum preview, Chords / Click.
-// Play on a song with bar timing: 1 bar of clicks, then each bar in order. The chord and the strum slot
-// light up, the panel shows the chord, and the strum pattern plays it (Chords) or only the click plays (Click).
-// Play on a song with no bar timing: metronome + auto-scroll.
-// Strum: one [data-slot] span per eighth note for one bar, data-stroke D, U or - (rest).
-// data-time: 4/4, 3/4 or 6/8. In 6/8, bpm counts dotted-quarter beats (3 eighths).
-// Page script (nav.js): stops when the page goes.
+// Play: 1 bar of clicks, then each bar in order. Chords: the strum plays the chord. Click: clicks only.
+// In 6/8, bpm counts dotted-quarter beats (3 eighths).
 import { get, set } from './store.js';
 
 export default (signal) => {
@@ -16,11 +11,8 @@ export default (signal) => {
   box.hidden = play.hidden = false;
 
   const slots = [...box.querySelectorAll('.strum [data-slot]')];
-  // Bars in song order. Each bar: its chords (1 or 2). Each chord: key, chord button to light, lyric line.
-  // Bar-line songs: [data-bar] boxes. Lyric songs: data-timing on each lyric line gives
-  // [chord, data-change number] for each chord in each bar. A chord held from the line before has no number
-  // in this line: then the button is the line's first chord when it is the same chord, else the button
-  // of the line before (it stays lit until the chord changes).
+  // Bars in song order: [{ key, el, line }]. A chord held from the line before has no number in this line:
+  // light the line's first chord if it is the same chord, else keep the button of the line before.
   const bars = [...document.querySelectorAll('[data-bar]')].map((el) =>
     (el.dataset.strum ? [el] : [...el.children]).map((c) => ({ key: c.dataset.strum, el: c })),
   );
@@ -40,19 +32,16 @@ export default (signal) => {
   const base = Number(box.dataset.bpm) || 80;
   const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2]; // per bar, per beat
   const perBar = beats * eighths;
-  const SCROLL = 0.2; // auto-scroll px/s per bpm
   let speed = get('speed') === 'normal' ? 'normal' : 'slow';
   let sound = get('sound') === 'click' ? 'click' : 'chords';
-  let ctx, bus, timer, next, step, job, raf, last, pos, mode, row;
+  let ctx, bus, timer, next, step, job, mode, row;
   let lit = [];
   let fill;
   let pauseUntil = 0;
   const bpm = () => (speed === 'slow' ? Math.round(base * 0.7) : base);
   const eighth = () => 60 / bpm() / eighths;
-  const playing = () => mode === 'beat' || mode === 'song';
   const at = (t, fn) => setTimeout(fn, Math.max(0, (t - ctx.currentTime) * 1000));
 
-  // Beep on beat i. Beat 1 of the bar is higher and louder. Flash Play on the beat.
   const click = (t, i) => {
     const accent = i % beats === 0;
     const osc = ctx.createOscillator();
@@ -64,18 +53,17 @@ export default (signal) => {
     osc.start(t);
     osc.stop(t + 0.03);
     at(t, () => {
-      if (!playing()) return;
+      if (mode !== 'song') return;
       play.classList.toggle('is-accent', accent);
       play.classList.add('is-beat');
       setTimeout(() => play.classList.remove('is-beat'), 120);
     });
   };
 
-  // Diagram of a chord, or of the shown chord when no key.
   const svgFor = (key) =>
     panel.querySelector(key ? `[data-chord-card="${CSS.escape(key)}"] svg[data-frets]` : '[data-chord-card]:not([hidden]) svg[data-frets]');
 
-  // One stroke. U: top 4 strings, quieter.
+  // U: top 4 strings, quieter
   const stroke = (t, s, svg) => {
     if (!svg || s === '-') return;
     const { strum, parseFrets } = window.chordAudio;
@@ -84,18 +72,15 @@ export default (signal) => {
     if (s === 'U') strum(frets.map((f, n) => (n < 2 ? null : f)), svg.dataset.capo, { up: true, gain: 0.6, when: t });
   };
 
-  // Light strum slot el at time t, while mode m runs
   const nowSlot = (t, el, m) => at(t, () => mode === m && slots.forEach((x) => x.classList.toggle('is-now', x === el)));
 
-  // Strum preview: slot i on the shown chord.
   const preview = (t, i) => {
     const el = slots[i % slots.length];
     stroke(t, el.dataset.stroke, svgFor());
     nowSlot(t, el, 'strum');
   };
 
-  // Light a chord and its lyric line, show the chord, keep its row in view (not for 2s after a manual scroll).
-  // The chord background fills left to right over sec seconds.
+  // Keep the row in view, but not for 2s after a manual scroll
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const unlight = () => lit.splice(0).forEach((x) => x.classList.remove('is-now'));
   const light = ({ key, el, line }, sec) => {
@@ -112,7 +97,7 @@ export default (signal) => {
     scrollTo({ top: scrollY + r.getBoundingClientRect().top - innerHeight / 4, behavior: 'smooth' });
   };
 
-  // Play-along: eighth-note step i. Bar -1 is the count-in.
+  // Eighth-note step i. Bar -1 is the count-in.
   const songStep = (t, i) => {
     if (i % eighths === 0) click(t, i / eighths);
     const b = Math.floor(i / perBar) - 1;
@@ -138,33 +123,21 @@ export default (signal) => {
     }
   };
 
-  // Lyric songs: pause 2s after a manual scroll. Stop at page end.
-  const scroll = (now) => {
-    const dt = last ? (now - last) / 1000 : 0;
-    last = now;
-    if (now < pauseUntil) pos = null;
-    else {
-      if (pos == null || Math.abs(pos - scrollY) > 2) pos = scrollY; // user moved the page
-      scrollTo(0, (pos += SCROLL * bpm() * dt));
-      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 1) return (raf = 0);
-    }
-    raf = requestAnimationFrame(scroll);
-  };
-  // Taps on the panel are not scrolls
+  // A manual scroll pauses auto-scroll. Taps on the panel are not scrolls.
   const hold = (e) => panel.contains(e.target) || (pauseUntil = performance.now() + 2000);
   addEventListener('touchstart', hold, { passive: true, signal });
   addEventListener('wheel', hold, { passive: true, signal });
 
   const show = () => {
     document.documentElement.classList.toggle('is-playing', mode === 'song');
-    play.textContent = playing() ? 'Stop' : 'Play';
-    play.setAttribute('aria-pressed', playing());
+    play.textContent = mode === 'song' ? 'Stop' : 'Play';
+    play.setAttribute('aria-pressed', mode === 'song');
     hear?.setAttribute('aria-pressed', mode === 'strum');
     box.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.speed === speed));
     box.querySelectorAll('[data-sound]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sound === sound));
   };
 
-  // mode: 'song' (Play, bar timing), 'beat' (Play, no bar timing) or 'strum' (strum preview). One at a time.
+  // mode: 'song' (Play) or 'strum' (strum preview). One at a time.
   const start = (m) => {
     stop();
     ctx = window.chordAudio?.context;
@@ -173,7 +146,6 @@ export default (signal) => {
     bus.connect(ctx.destination);
     mode = m;
     job = {
-      beat: { len: () => 60 / bpm(), fire: click },
       strum: { len: eighth, fire: preview, count: slots.length * 2 },
       song: { len: eighth, fire: songStep, count: perBar * (bars.length + 1) },
     }[m];
@@ -181,7 +153,6 @@ export default (signal) => {
     step = 0;
     tick();
     timer = setInterval(tick, 25);
-    if (m === 'beat') (last = 0), (raf = requestAnimationFrame(scroll));
     show();
   };
 
@@ -191,7 +162,6 @@ export default (signal) => {
     clearInterval(timer);
     bus.disconnect(); // cut clicks that are already queued
     window.chordAudio.cancel(); // and strums
-    cancelAnimationFrame(raf);
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
     fill?.cancel();
@@ -199,7 +169,7 @@ export default (signal) => {
     show();
   }
 
-  play.addEventListener('click', () => (playing() ? stop() : start(bars.length ? 'song' : 'beat')));
+  play.addEventListener('click', () => (mode === 'song' ? stop() : start('song')));
   hear?.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
   // A running mode reads speed and sound each step
   box.addEventListener('click', (e) => {

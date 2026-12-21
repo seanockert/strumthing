@@ -1,6 +1,5 @@
-// Play-along icons, 24 x 24, filled with currentColor. Each shows once per page (masks have ids).
+// Each icon shows once per page: masks have ids.
 
-// Slow
 export const Snail = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <mask id="snail-shell">
@@ -14,14 +13,12 @@ export const Snail = () => (
   </svg>
 );
 
-// Normal speed
 export const Bolt = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M14 2 4.5 13.5h6.5L9.5 22 19.5 10H13z" />
   </svg>
 );
 
-// Play-along plays the chords
 export const Note = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <ellipse cx="8.5" cy="18" rx="3.8" ry="3" transform="rotate(-20 8.5 18)" />
@@ -30,7 +27,6 @@ export const Note = () => (
   </svg>
 );
 
-// Play-along plays the click only
 export const Drum = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <mask id="drum-lines">
@@ -39,5 +35,12 @@ export const Drum = () => (
     </mask>
     <path d="M3 11c0-2 4-3.5 9-3.5s9 1.5 9 3.5v7.5c0 2-4 3.5-9 3.5s-9-1.5-9-3.5z" mask="url(#drum-lines)" />
     <path d="M5 2.5 10 8M19 2.5 14 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+  </svg>
+);
+
+export const Search = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6" />
+    <path d="m15.5 15.5 5.5 5.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
   </svg>
 );

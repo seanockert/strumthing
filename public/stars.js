@@ -1,6 +1,4 @@
-// Star buttons ([data-star="slug"]) on the song list and song page.
-// After a change it sends a "stars-change" event on document (song-list.js listens).
-// Page script (nav.js): the click listener is set once, init shows the stars of each page.
+// The click listener is set once. init shows the stars of each page.
 import { STAR_KEY, getList, setList, onShow } from './store.js';
 
 function showStars() {

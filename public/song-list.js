@@ -1,23 +1,53 @@
-// Song list: move starred songs to the Learning group, and back to their home group.
+// Starred songs go to the Learning group. Search hides songs that do not match.
 import { STAR_KEY, getList, onShow } from './store.js';
 
-// Page script (nav.js)
 export default (signal) => {
   const items = [...document.querySelectorAll('.song-item')];
   const learning = document.getElementById('grid-learning');
-  if (!learning) return;
+  const search = document.getElementById('search');
+  const input = search?.querySelector('input');
+  const empty = document.querySelector('.search-empty');
+  if (!learning || !input) return;
+  const slug = (item) => item.querySelector('[data-star]').dataset.star;
 
   const showSongs = () => {
     const starred = getList(STAR_KEY);
-    const slug = (item) => item.querySelector('[data-star]').dataset.star;
-    // Home groups keep server order (level, then title).
-    for (const item of items) if (!starred.includes(slug(item))) document.getElementById(item.dataset.home).append(item);
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const item of items) {
+      if (!starred.includes(slug(item))) document.getElementById(item.dataset.home).append(item);
+      item.hidden = !words.every((w) => item.dataset.search.includes(w));
+    }
     learning.append(...starred.map((s) => items.find((i) => slug(i) === s)).filter(Boolean));
     for (const group of document.querySelectorAll('.song-group')) {
-      group.hidden = group.querySelector('.song-grid').children.length === 0;
+      group.hidden = !group.querySelector('.song-item:not([hidden])');
     }
+    empty.hidden = items.some((i) => !i.hidden);
   };
 
+  const open = (on) => {
+    search.hidden = !on;
+    if (on) input.focus();
+    else if (input.value) (input.value = ''), showSongs();
+  };
+
+  let wait;
+  input.addEventListener('input', () => {
+    clearTimeout(wait);
+    wait = setTimeout(showSongs, 150);
+  });
+  input.addEventListener('keydown', (e) => e.key === 'Escape' && open(false));
+  document.querySelector('[data-search-toggle]')?.addEventListener(
+    'click',
+    (e) => {
+      e.preventDefault();
+      open(search.hidden);
+    },
+    { signal },
+  );
+  if (location.hash === '#search') {
+    history.replaceState(history.state, '', '/');
+    open(true);
+  }
   document.addEventListener('stars-change', showSongs, { signal });
   onShow(showSongs, signal);
 };

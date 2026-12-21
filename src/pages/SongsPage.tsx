@@ -13,9 +13,8 @@ const LevelDots = ({ level }: { level: number }) => (
 );
 
 // Star sits outside the link: a button cannot be inside a link.
-// song-list.js moves starred items to Learning and back to data-home.
 const SongCard = ({ song, home }: { song: Song; home: string }) => (
-  <div class="song-item" data-home={home}>
+  <div class="song-item" data-home={home} data-search={`${song.title} ${song.artist ?? ''}`.toLowerCase()}>
     <a class="card song-card" href={`/songs/${song.slug}`}>
       <h3 class="song-title" style={`--long: ${longestWord(song.title)}`}>
         {song.title}
@@ -49,6 +48,12 @@ const Group = ({ title, id, list }: { title: string; id: string; list: Song[] })
 export const SongsPage = () => (
   <Layout title="Strumthing" active="songs">
     <h1 class="sr-only">Songs</h1>
+    <div id="search" class="search" hidden>
+      <input type="search" placeholder="Search songs" aria-label="Search songs" autocomplete="off" />
+    </div>
+    <p class="search-empty" hidden>
+      No songs found
+    </p>
     {/* Starred songs. Filled by song-list.js. */}
     <section class="stack song-group learning-group" hidden>
       <h2>Learning</h2>
