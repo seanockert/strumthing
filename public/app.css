@@ -755,8 +755,14 @@ button.is-tapped {
   width: 4.5rem;
 }
 
-.play-button {
+.play-group {
   grid-area: play;
+  display: flex;
+  gap: var(--size-half);
+}
+
+.play-button {
+  flex: 1;
   min-width: 6rem;
   min-height: 72px;
   background: var(--primary);
@@ -769,6 +775,17 @@ button.is-tapped {
 .play-button[aria-pressed='true'] {
   background: var(--text);
   color: var(--bg);
+}
+
+.stop-button {
+  min-width: var(--tap);
+  padding-inline: var(--size-base);
+}
+
+.stop-button svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: currentColor;
 }
 
 /* Flash on each beat. Beat 1 is stronger. */

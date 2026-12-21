@@ -8,6 +8,7 @@ export default (signal) => {
   const box = document.getElementById('practice-controls');
   if (!panel || !box) return;
   const play = panel.querySelector('[data-play]');
+  const halt = panel.querySelector('[data-stop]');
   const hear = box.querySelector('[data-hear]');
   box.hidden = play.hidden = false;
 
@@ -39,7 +40,8 @@ export default (signal) => {
   const perBar = beats * eighths;
   let speed = get('speed') === 'normal' ? 'normal' : 'slow';
   let sound = get('sound') === 'click' ? 'click' : 'chords';
-  let ctx, bus, timer, next, step, job, mode, row;
+  let ctx, bus, timer, next, step, job, mode, row, from, cur;
+  let paused = null; // bar to go on from after Pause
   let lit = [];
   let fill;
   let pauseUntil = 0;
@@ -105,8 +107,8 @@ export default (signal) => {
   // Eighth-note step i. Bar -1 is the count-in.
   const songStep = (t, i) => {
     if (i % eighths === 0) click(t, i / eighths);
-    const b = Math.floor(i / perBar) - 1;
-    if (b < 0) return;
+    const b = Math.floor(i / perBar) - 1 + from;
+    if (b < from) return;
     const k = i % perBar;
     const parts = bars[b];
     const n = (s) => Math.floor((s * parts.length) / perBar);
@@ -127,7 +129,7 @@ export default (signal) => {
     // A tab bar fills over the whole bar. Its chords only change the panel.
     const sec = (parts.notes ? perBar : perBar / parts.length) * eighth();
     const change = n(k) !== n(k - 1);
-    if (k === 0) at(t, () => mode === 'song' && light(p, sec));
+    if (k === 0) at(t, () => mode === 'song' && ((cur = b), light(p, sec)));
     else if (change) at(t, () => mode === 'song' && (parts.notes ? window.chordPanel?.pick(p.key) : light(p, sec)));
   };
 
@@ -147,8 +149,9 @@ export default (signal) => {
   addEventListener('wheel', hold, { passive: true, signal });
 
   const show = () => {
-    document.documentElement.classList.toggle('is-playing', mode === 'song');
-    play.textContent = mode === 'song' ? 'Stop' : 'Play';
+    document.documentElement.classList.toggle('is-playing', mode === 'song' || paused != null);
+    play.textContent = mode === 'song' ? 'Pause' : 'Play';
+    halt.hidden = paused == null || mode === 'song';
     play.setAttribute('aria-pressed', mode === 'song');
     hear?.setAttribute('aria-pressed', mode === 'strum');
     box.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.speed === speed));
@@ -156,7 +159,10 @@ export default (signal) => {
   };
 
   // mode: 'song' (Play) or 'strum' (strum preview). One at a time.
+  // Play after Pause: a count-in bar, then the bar that was playing
   const start = (m) => {
+    from = cur = m === 'song' ? (paused ?? 0) : 0;
+    if (m === 'song') paused = null;
     stop();
     ctx = window.chordAudio?.context;
     if (!ctx) return;
@@ -165,7 +171,7 @@ export default (signal) => {
     mode = m;
     job = {
       strum: { len: eighth, fire: preview, count: slots.length * 2 },
-      song: { len: eighth, fire: songStep, count: perBar * (bars.length + 1) },
+      song: { len: eighth, fire: songStep, count: perBar * (bars.length - from + 1) },
     }[m];
     next = ctx.currentTime + 0.05;
     step = 0;
@@ -174,6 +180,7 @@ export default (signal) => {
     show();
   };
 
+  // When paused, the bar stays lit
   function stop() {
     if (!mode) return;
     mode = row = null;
@@ -182,12 +189,24 @@ export default (signal) => {
     window.chordAudio.cancel(); // and strums
     play.classList.remove('is-beat', 'is-accent');
     slots.forEach((x) => x.classList.remove('is-now'));
-    fill?.cancel();
-    unlight();
+    if (paused != null) fill?.pause();
+    else fill?.cancel(), unlight();
     show();
   }
 
-  play.addEventListener('click', () => (mode === 'song' ? stop() : start('song')));
+  const pause = () => ((paused = cur), stop());
+  const toggle = () => (mode === 'song' ? pause() : start('song'));
+  play.addEventListener('click', toggle);
+  halt.addEventListener('click', () => {
+    paused = null;
+    fill?.cancel();
+    unlight();
+    show();
+  });
+  // Space: Pause or Play, but not in a text field
+  const space = (e) => e.code === 'Space' && !e.target.closest('input, textarea, select, [contenteditable]');
+  addEventListener('keydown', (e) => space(e) && (e.preventDefault(), e.repeat || toggle()), { signal });
+  addEventListener('keyup', (e) => space(e) && e.preventDefault(), { signal });
   hear?.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
   // A running mode reads speed and sound each step
   box.addEventListener('click', (e) => {

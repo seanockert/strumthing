@@ -1,6 +1,6 @@
 import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { Bolt, Drum, Note, Snail } from '../components/Icons';
+import { Bolt, Drum, Note, Snail, Stop } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import type { Line, Segment, Song, TabLine, Time } from '../parse';
@@ -109,9 +109,14 @@ const Strum = ({ pattern }: { pattern: string }) => (
 type PracticeProps = { bpm?: number; time?: Time; strum?: string; capo: number };
 const Practice = ({ bpm = 80, time = '4/4', strum, capo }: PracticeProps) => (
   <>
-    <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
-      Play
-    </button>
+    <div class="play-group">
+      <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
+        Play
+      </button>
+      <button type="button" class="stop-button" data-stop="" aria-label="Stop" title="Stop" hidden>
+        <Stop />
+      </button>
+    </div>
     <div class="panel-tools" id="practice-controls" data-bpm={bpm} data-time={time} data-capo={capo} hidden>
       <div class="speed-control" role="group" aria-label="Speed">
         <button type="button" data-speed="slow" aria-pressed="true" aria-label="Slow" title="Slow">

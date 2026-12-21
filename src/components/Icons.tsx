@@ -44,3 +44,9 @@ export const Search = () => (
     <path d="m15.5 15.5 5.5 5.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
   </svg>
 );
+
+export const Stop = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5" y="5" width="14" height="14" rx="2.5" />
+  </svg>
+);
