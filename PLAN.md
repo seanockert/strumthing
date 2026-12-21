@@ -12,7 +12,6 @@ A simple chord and song viewer for one beginner on one iPad. No login, no ads, w
 ## Not in scope (v1)
 
 - Accounts and login.
-- Tabs (fret-by-fret notation). Chords only.
 - Mic feedback on his playing (the tuner is the only mic use), games, video lessons. Use JustinGuitar for lessons.
 - Left-handed diagrams.
 - A song API. None is usable (see "Song source").
@@ -85,6 +84,28 @@ That [G]saved a wretch like [D]me
 In a lyric section, a bar line gives the bars of the lyric line below it, for play-along. The page does not show it.
 Optional. Its chord order must match the line's chords (a chord held from the line before is not a new chord).
 No bar line: each chord in the line is one bar. A line with no chords is one bar of the held chord.
+
+`strum` missing: down on each beat (`D - D - D - D -` in 4/4).
+
+Tab (finger-picking). Six rows, high e first, between `{sot}` and `{eot}`. Row labels (`e|`) are optional.
+"|" in the top row splits bars. Optional chord line above (names over their bar, "|" allowed).
+Optional lyric line below, one part per bar split by "|". Text in the block after the tab rows ("End V1.") is ignored.
+In play-along each tab bar is one bar: its notes play at their place in the bar. "10"-"15" is one fret; other digit runs are notes in turn.
+
+```
+{sot}
+ Am              |C
+ 0-------0-------|0-------0-------|
+ --1-------1-----|--1-------1-----|
+ ----2-------2---|----0-------0---|
+ ----------------|----------------|
+ 0-------0-------|3-------3-------|
+ ----------------|----------------|
+ first words | next words
+{eot}
+```
+
+`bun run songs:combine <out.cho> <a.cho> [b.cho ...]`: one file from many. Tags from all files (first value wins), then each body in order, with the build fixes.
 
 Pasted chord sheet (the common web format). The user pastes it under the tags of a `.cho` file. Tags still work.
 

@@ -1,4 +1,5 @@
-// Play: 1 bar of clicks, then each bar in order. Chords: the strum plays the chord. Click: clicks only.
+// Play: 1 bar of clicks, then each bar in order. Chords: the strum plays the chord, or a tab bar plays its notes.
+// Click: clicks only.
 // In 6/8, bpm counts dotted-quarter beats (3 eighths).
 import { get, set } from './store.js';
 
@@ -11,24 +12,32 @@ export default (signal) => {
   box.hidden = play.hidden = false;
 
   const slots = [...box.querySelectorAll('.strum [data-slot]')];
-  // Bars in song order: [{ key, el, line }]. A chord held from the line before has no number in this line:
-  // light the line's first chord if it is the same chord, else keep the button of the line before.
-  const bars = [...document.querySelectorAll('[data-bar]')].map((el) =>
-    (el.dataset.strum ? [el] : [...el.children]).map((c) => ({ key: c.dataset.strum, el: c })),
-  );
+  // Bars in song order: [{ key, el, line }], and notes for a tab bar. A chord held from the line before has
+  // no number in this line: light the line's first chord if it is the same chord, else the button before.
   const held = (line, key) => {
     const c = line.querySelector('.chord-name');
     return c && !c.dataset.change && c.dataset.strum === key ? c : null;
   };
+  const bars = [];
   let prev;
-  for (const line of document.querySelectorAll('.lyric-line[data-timing]'))
-    for (const bar of JSON.parse(line.dataset.timing))
-      bars.push(
-        bar.map(([key, k]) => {
-          const el = line.querySelector(`[data-change="${k}"]`) || held(line, key) || (prev?.key === key ? prev.el : null);
-          return (prev = { key, el, line });
-        }),
-      );
+  for (const el of document.querySelectorAll('[data-bar], .lyric-line[data-timing], [data-tab]')) {
+    if (el.dataset.tab) {
+      const keys = el.dataset.chords.split(' ').filter(Boolean);
+      const parts = (keys.length ? keys : [undefined]).map((key) => ({ key, el }));
+      bars.push(Object.assign(parts, { notes: JSON.parse(el.dataset.tab) }));
+    } else if (el.dataset.timing) {
+      for (const bar of JSON.parse(el.dataset.timing))
+        bars.push(
+          bar.map(([key, k]) => {
+            const c = el.querySelector(`[data-change="${k}"]`) || held(el, key) || (prev?.key === key ? prev.el : null);
+            return (prev = { key, el: c, line: el });
+          }),
+        );
+    } else {
+      bars.push((el.dataset.strum ? [el] : [...el.children]).map((c) => ({ key: c.dataset.strum, el: c })));
+    }
+  }
+  const capo = Number(box.dataset.capo) || 0;
   const base = Number(box.dataset.bpm) || 80;
   const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2]; // per bar, per beat
   const perBar = beats * eighths;
@@ -90,7 +99,7 @@ export default (signal) => {
     fill?.cancel();
     fill = el && !still.matches ? el.animate({ backgroundSize: ['0% 100%', '100% 100%'] }, sec * 1000) : null;
     window.chordPanel?.pick(key);
-    const r = line || el.closest('.bars');
+    const r = line || el.closest('.bars, .tab');
     if (r === row) return;
     row = r;
     if (performance.now() < pauseUntil) return;
@@ -106,11 +115,24 @@ export default (signal) => {
     const parts = bars[b];
     const n = (s) => Math.floor((s * parts.length) / perBar);
     const p = parts[n(k)];
-    const el = slots[k % slots.length];
-    if (el) nowSlot(t, el, 'song'); // in Click mode too: he strums to the pattern
-    if (el && sound === 'chords') stroke(t, el.dataset.stroke, svgFor(p.key));
-    const sec = (perBar / parts.length) * eighth();
-    if (k === 0 || n(k) !== n(k - 1)) at(t, () => mode === 'song' && light(p, sec));
+    const { pluck, noteFor } = window.chordAudio;
+    if (parts.notes) {
+      if (k === 0) nowSlot(t, null, 'song');
+      for (const [pos, s, f] of sound === 'chords' ? parts.notes : []) {
+        const x = pos * perBar;
+        const note = noteFor(s, f, capo);
+        if (Math.floor(x) === k && note != null) pluck(note, t + (x - k) * eighth(), 0.8, s);
+      }
+    } else {
+      const el = slots[k % slots.length];
+      if (el) nowSlot(t, el, 'song'); // in Click mode too: he strums to the pattern
+      if (el && sound === 'chords') stroke(t, el.dataset.stroke, svgFor(p.key));
+    }
+    // A tab bar fills over the whole bar. Its chords only change the panel.
+    const sec = (parts.notes ? perBar : perBar / parts.length) * eighth();
+    const change = n(k) !== n(k - 1);
+    if (k === 0) at(t, () => mode === 'song' && light(p, sec));
+    else if (change) at(t, () => mode === 'song' && (parts.notes ? window.chordPanel?.pick(p.key) : light(p, sec)));
   };
 
   // Every 25 ms, queue the steps for the next 100 ms

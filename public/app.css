@@ -46,6 +46,7 @@
 /* Base: 20px on iPad and up, a bit smaller on phones */
 html {
   font-size: clamp(17px, 1rem + 0.5vw, 20px);
+  overflow-y: scroll; /* short pages (Tuner) keep the scrollbar space: no nav shift */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   /* Native app feel:
@@ -220,6 +221,7 @@ a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
+  vertical-align: middle;
   /* Narrower on small phones, so the 3 links fit */
   padding-inline: clamp(var(--size-base), 5vw, var(--size-2x));
   border-radius: 999px;
@@ -521,6 +523,40 @@ button:active {
 }
 
 /* Lyric line. Each chord sits on top of its first word. */
+/* Tab: one box per bar, chord names on top */
+.tab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--size-half);
+}
+
+.tab pre {
+  margin: 0;
+  font: 700 1rem/1.3 ui-monospace, Menlo, monospace;
+}
+
+.tab-bar {
+  display: grid;
+  width: min-content; /* the tab sets the width, lyrics wrap */
+  gap: var(--size-quarter);
+  padding: var(--size-half);
+  border-radius: var(--size-base);
+  background: var(--surface);
+  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+}
+
+.tab-chords {
+  display: flex;
+  gap: var(--size-half);
+}
+
+.tab-lyric {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
 .lyric-line {
   font-size: clamp(1.5rem, 1rem + 2.5cqi, 1.875rem);
   line-height: 1.35;
@@ -967,6 +1003,7 @@ button.is-tapped {
 /* Play-along: the bar or chord that plays now, and its lyric line */
 .bar.is-now,
 .bar-chord.is-now,
+.tab-bar.is-now,
 button.chord-name.is-now {
   /* practice.js fills the primary colour left to right over the bar, on a light tint */
   background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 100% 100%,
@@ -1114,10 +1151,10 @@ button.chord-name.is-now {
   flex-direction: column;
   gap: var(--size-base);
   min-height: 12rem;
-  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
-.song-card:active {
+/* Scale the item, not the card: the star is outside the card link */
+.song-item:has(.song-card:active) {
   transform: scale(0.97);
   transition-duration: 0.08s;
 }
@@ -1192,6 +1229,7 @@ button.chord-name.is-now {
 .song-item {
   position: relative;
   display: grid;
+  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
 .song-item .star-toggle {
@@ -1478,7 +1516,7 @@ button.chord-name.is-now {
       box-shadow: 0 5px 0 var(--line), inset 0 0 0 2px var(--line);
     }
 
-    .song-card:active {
+    .song-item:has(.song-card:active) {
       transform: scale(0.98);
     }
   }

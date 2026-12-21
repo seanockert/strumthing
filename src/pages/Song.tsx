@@ -3,7 +3,7 @@ import { ChordDiagram } from '../components/ChordDiagram';
 import { Bolt, Drum, Note, Snail } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import type { Line, Segment, Song, Time } from '../parse';
+import type { Line, Segment, Song, TabLine, Time } from '../parse';
 import { longestWord } from '../text';
 
 type ChordButtonProps = { name: string; class: string; bar?: number; change?: number };
@@ -43,8 +43,27 @@ const Bar = ({ bar, index }: { bar: string; index?: number }) => {
 
 // timing: for each bar, [chord, change number] for each chord in it
 type SongLineProps = { line: Line; first?: number; changes: Map<Segment, number>; timing?: [string, number][][] };
+// One box per tab bar. practice.js plays data-tab notes: [place in bar 0-1, string, fret].
+const Tab = ({ line }: { line: TabLine }) => (
+  <div class="tab">
+    {line.tab.map((b, i) => (
+      <div class="tab-bar" data-tab={JSON.stringify(b.notes)} data-chords={b.chords.join(' ')}>
+        <div class="tab-chords">
+          {b.chords.map((c) => (
+            <ChordButton name={c} class="chord-name" />
+          ))}
+        </div>
+        <pre>{b.rows.map((r, n) => (i === 0 ? `${line.strings[n]} ${r}` : r)).join('\n')}</pre>
+        {b.lyric && <p class="tab-lyric">{b.lyric}</p>}
+      </div>
+    ))}
+  </div>
+);
+
 const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
-  'bars' in line ? (
+  'tab' in line ? (
+    <Tab line={line} />
+  ) : 'bars' in line ? (
     // CSS shrinks the row to fit --len
     <div class="bars" style={`--len: ${longestWord(line.bars.join(' '))}`}>
       {line.bars.map((b, i) => (
@@ -87,13 +106,13 @@ const Strum = ({ pattern }: { pattern: string }) => (
 );
 
 // Hidden until practice.js runs. Play is outside panel-tools so the grid can place it.
-type PracticeProps = { bpm?: number; time?: Time; strum?: string };
-const Practice = ({ bpm = 80, time = '4/4', strum }: PracticeProps) => (
+type PracticeProps = { bpm?: number; time?: Time; strum?: string; capo: number };
+const Practice = ({ bpm = 80, time = '4/4', strum, capo }: PracticeProps) => (
   <>
     <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
       Play
     </button>
-    <div class="panel-tools" id="practice-controls" data-bpm={bpm} data-time={time} hidden>
+    <div class="panel-tools" id="practice-controls" data-bpm={bpm} data-time={time} data-capo={capo} hidden>
       <div class="speed-control" role="group" aria-label="Speed">
         <button type="button" data-speed="slow" aria-pressed="true" aria-label="Slow" title="Slow">
           <Snail />
@@ -132,7 +151,7 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
         </button>
       ))}
     </div>
-    <Practice bpm={song.bpm} time={song.time} strum={song.strum} />
+    <Practice bpm={song.bpm} time={song.time} strum={song.strum} capo={song.capo} />
   </aside>
 );
 
@@ -152,7 +171,7 @@ const playAlong = (song: Song) => {
     let prev: string | undefined;
     let k = change - 1;
     for (const l of s.lines) {
-      if ('bars' in l) continue;
+      if (!('segments' in l)) continue;
       for (const seg of l.segments) {
         if (!seg.chord || seg.chord === prev) continue;
         changes.set(seg, ++k);
@@ -163,7 +182,7 @@ const playAlong = (song: Song) => {
     prev = undefined;
     k = change - 1;
     for (const l of s.lines) {
-      if ('bars' in l || !l.timing) continue;
+      if (!('segments' in l) || !l.timing) continue;
       timing.set(
         l,
         l.timing.map((bar) => bar.split(' ').map((c): [string, number] => [c, c === prev ? k : ((prev = c), ++k)])),

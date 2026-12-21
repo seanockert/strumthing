@@ -2,39 +2,10 @@
 // Each folder in songs/ is a group. "2-rock" shows as "Rock songs", in order 2.
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { parse } from '../src/parse.ts';
+import { EXT, fix, slugify } from './song-fix.js';
 
 const root = new URL('../songs/', import.meta.url);
-const EXT = /\.(cho|chopro|chordpro|crd|pro|txt)$/i;
-const ALIAS = {
-  t: 'title', st: 'artist', subtitle: 'artist',
-  soc: 'start_of_chorus', eoc: 'end_of_chorus',
-  sov: 'start_of_verse', eov: 'end_of_verse',
-  sob: 'start_of_bridge', eob: 'end_of_bridge',
-};
-const SECTION = /^(pre-?chorus|verse|chorus|bridge|intro|outro|interlude|instrumental|solo|hook|refrain)(\s+\d+)?:?$/i;
-
-const slugify = (s) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const titleCase = (slug) => slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 const warn = (path, msg) => console.warn(`[songs] ${path}: ${msg}`);
-
-function fix(text, slug, path) {
-  let out = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  out = out.replace(/^\s*\{\s*([\w-]+)\s*(?::\s*(.*?))?\s*\}\s*$/gm, (line, name, value) => {
-    const n = name.toLowerCase();
-    // {c: Chorus} is a section label in many files
-    if (['c', 'comment', 'ci', 'comment_italic'].includes(n)) {
-      return value && SECTION.test(value) ? `[${value.replace(/:$/, '')}]` : `# ${value ?? ''}`;
-    }
-    const to = ALIAS[n] ?? n;
-    if (to === name) return line;
-    return value === undefined ? `{${to}}` : `{${to}: ${value}}`;
-  });
-  if (!/^\s*\{\s*title\s*:\s*\S/im.test(out)) {
-    out = `{title: ${titleCase(slug)}}\n${out}`;
-    warn(path, `added {title: ${titleCase(slug)}}. Check it and add {artist: ...}`);
-  }
-  return out.endsWith('\n') ? out : `${out}\n`;
-}
 
 const folders = readdirSync(root, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
@@ -55,7 +26,8 @@ const groups = folders.map((folder) => {
     }
     const slug = slugify(name.replace(EXT, ''));
     const text = readFileSync(new URL(`${folder}/${name}`, root), 'utf8');
-    const fixed = fix(text, slug, path);
+    const { text: fixed, notes } = fix(text, slug);
+    notes.forEach((n) => warn(path, n));
     if (fixed !== text) writeFileSync(new URL(`${folder}/${name}`, root), fixed);
     const file = `${slug}.cho`;
     if (name !== file) {
