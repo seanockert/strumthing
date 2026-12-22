@@ -1,5 +1,5 @@
 import type { Child } from 'hono/jsx';
-import { chords } from '../chords';
+import { type Chord, findChord } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { Back, Bolt, Close, Headphones, Loop, Metronome, Note, Options, Pause, Play, Snail, Stop } from '../components/Icons';
 import { Layout } from '../components/Layout';
@@ -188,21 +188,21 @@ const Practice = ({ song }: { song: Song }) => (
   </div>
 );
 
-const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
+const ChordPanel = ({ song, list }: { song: Song; list: [string, Chord][] }) => (
   <aside class="chord-panel" aria-label="Chords">
     <button type="button" class="panel-handle" data-hide="" aria-expanded="true" aria-label="Hide chord tools" hidden></button>
     <div class="panel-cards">
-      {list.map((k, i) => (
+      {list.map(([k, chord], i) => (
         <div class="panel-card" data-chord-card={k} hidden={i > 0}>
-          <ChordDiagram chord={chords[k]} size="lg" capo={song.capo} />
+          <ChordDiagram chord={chord} size="lg" capo={song.capo} />
         </div>
       ))}
     </div>
     <div class="panel-names" role="group" aria-label="Song chords">
-      {list.map((k, i) => (
-        <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)} aria-label={chords[k].name}>
-          <span class="panel-label">{chords[k].name}</span>
-          <ChordDiagram chord={chords[k]} capo={song.capo} />
+      {list.map(([k, chord], i) => (
+        <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)} aria-label={chord.name}>
+          <span class="panel-label">{chord.name}</span>
+          <ChordDiagram chord={chord} capo={song.capo} />
         </button>
       ))}
     </div>
@@ -244,7 +244,10 @@ const playAlong = (song: Song) => {
 };
 
 export const SongPage = ({ song }: { song: Song }) => {
-  const list = song.chords.filter((k) => chords[k]);
+  const list = song.chords.flatMap((k): [string, Chord][] => {
+    const chord = findChord(k);
+    return chord ? [[k, chord]] : [];
+  });
   const { first, changes, timing } = playAlong(song);
   return (
     <Layout title={song.title} bare awake>

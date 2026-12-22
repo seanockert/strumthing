@@ -114,6 +114,7 @@ G  D  Em  C  x2
 - A line with only chord names, then a lyric line: each chord goes on the character below it. A chord above a space moves to the next word.
 - A chord line with no lyric line below it shows as bars, one chord per bar. `x2` at the end shows the line 2 times.
 - `[Verse]`, `[Chorus 2]` or `Verse:` on its own line starts a section. `[G]` on its own line is a chord.
+- Other spellings find the same chord: `Gb` = `F#`, `Bmin` = `Bm`, `Dsus` = `Dsus4`, `Gaug` = `G+`.
 - A chord that is not in `src/chords.ts` shows its name only: no diagram, no sound.
 
 Chords-only song. One chord per bar:
