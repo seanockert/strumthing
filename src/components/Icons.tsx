@@ -86,6 +86,18 @@ export const Note = () => (
   </Icon>
 );
 
+export const Lyrics = () => (
+  <Icon>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 12a2 2 0 0 0 2-2V8H8M14 12a2 2 0 0 0 2-2V8h-2" />
+  </Icon>
+);
+
+export const Close = () => (
+  <Icon>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+);
+
 export const Metronome = () => (
   <Icon>
     <path d="M9.5 3h5L19 21H5zM6.5 15h11M12 15l7-9" />

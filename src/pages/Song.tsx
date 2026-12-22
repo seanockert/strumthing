@@ -1,7 +1,7 @@
 import type { Child } from 'hono/jsx';
 import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { Back, Bolt, Headphones, Loop, Metronome, Note, Options, Pause, Play, Snail, Stop } from '../components/Icons';
+import { Back, Bolt, Close, Headphones, Loop, Metronome, Note, Options, Pause, Play, Snail, Stop } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import { frets, type Line, type Segment, type Song, type TabLine } from '../parse';
@@ -158,28 +158,33 @@ const Practice = ({ song }: { song: Song }) => (
       <button type="button" class="tool-button" data-loop="" aria-pressed="false" aria-label="Loop" title="Loop the bar">
         <Loop />
       </button>
-      <button type="button" class="tool-button" popovertarget="play-options" aria-label="Speed and sound" title="Speed and sound">
+      <button type="button" class="tool-button" data-options="" aria-haspopup="dialog" aria-label="Speed and sound" title="Speed and sound">
         <Options />
       </button>
     </div>
-    <div class="options" id="play-options" popover="auto">
-      <Choice
-        label="Speed"
-        name="speed"
-        options={[
-          { value: 'slow', text: 'Slow', icon: <Snail /> },
-          { value: 'normal', text: 'Normal', icon: <Bolt /> },
-        ]}
-      />
-      <Choice
-        label="Sound"
-        name="sound"
-        options={[
-          { value: 'chords', text: 'Chords', icon: <Note /> },
-          { value: 'click', text: 'Click', icon: <Metronome /> },
-        ]}
-      />
-    </div>
+    <dialog class="options" aria-label="Speed and sound">
+      <form method="dialog" class="options-body">
+        <button class="icon-button options-close" aria-label="Close" title="Close">
+          <Close />
+        </button>
+        <Choice
+          label="Speed"
+          name="speed"
+          options={[
+            { value: 'slow', text: 'Slow', icon: <Snail /> },
+            { value: 'normal', text: 'Normal', icon: <Bolt /> },
+          ]}
+        />
+        <Choice
+          label="Sound"
+          name="sound"
+          options={[
+            { value: 'chords', text: 'Chords', icon: <Note /> },
+            { value: 'click', text: 'Click', icon: <Metronome /> },
+          ]}
+        />
+      </form>
+    </dialog>
   </div>
 );
 
@@ -254,7 +259,7 @@ export const SongPage = ({ song }: { song: Song }) => {
               {(song.artist || song.capo > 0) && (
                 <p class="song-meta">
                   {song.artist && <span class="song-by">{song.artist}</span>}
-                  {song.capo > 0 && <span class="badge">Capo {song.capo}</span>}
+                  {song.capo > 0 && <span class="tag">Capo {song.capo}</span>}
                 </p>
               )}
             </div>

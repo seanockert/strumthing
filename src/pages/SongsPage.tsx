@@ -1,3 +1,4 @@
+import { Lyrics } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
 import type { Song } from '../parse';
@@ -16,9 +17,13 @@ const SongCard = ({ song, chords }: { song: Song; chords: boolean }) => (
       </h3>
       {song.artist && <p class="song-artist">{song.artist}</p>}
       <div class="song-tags">
-        {hasLyrics(song) && <span class="badge badge-soft">Lyrics</span>}
-        {hasTab(song) && <span class="badge badge-soft">Tab</span>}
-        {song.capo > 0 && <span class="badge">Capo {song.capo}</span>}
+        {hasLyrics(song) && (
+          <span class="tag" role="img" aria-label="Lyrics" title="Lyrics">
+            <Lyrics />
+          </span>
+        )}
+        {hasTab(song) && <span class="tag">Tab</span>}
+        {song.capo > 0 && <span class="tag">Capo {song.capo}</span>}
         {chords && song.chords.map((c) => <span class="chip">{c}</span>)}
       </div>
     </a>

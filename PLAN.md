@@ -163,7 +163,7 @@ Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, sectio
 
 ### Song list (`/`)
 - One group per folder in `songs/`, sorted by title. Starred songs also show first, in "Learning".
-- Card: title, artist, then "Lyrics", "Tab" and "Capo N" badges. Learner songs also show chord chips.
+- Card: title, artist, then a lyrics icon, "Tab" and "Capo N" as plain text (not pills: they look like buttons). Learner songs also show chord chips.
 - Search filters by title and artist. The term is in `?q`.
 
 ### Song view (`/songs/:slug`)
@@ -172,7 +172,7 @@ Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, sectio
 - Tab: 4 bars per row, 2 on phones. Short bars (10 characters or less) are always 4 per row. The font shrinks to fit.
 - A tap on a chord strums it and shows it in the chord panel. With touch, chords sound on release, so a scroll makes no sound.
 - Chord panel: large diagram, song chords, strum pattern (tap to hear), Play, Loop, options. Landscape (min 56rem): right column. Other sizes: bottom dock that folds to one row.
-- Options sheet: speed (Slow / Normal), sound (Chords / Click). Saved in localStorage.
+- Options sheet (modal `<dialog>`, closes with X or a tap outside): speed (Slow / Normal), sound (Chords / Click). Saved in localStorage.
 - Play-along: each bar in time, chord lit, 2-beat count-in. Pause (or Space) keeps the bar. Play goes on from it with no count-in. Stop resets.
 - Tap a tab bar or lyric line: it plays once and becomes the start point. During Play: jump there. Loop repeats the tapped bar or line, or the bar that plays.
 - The click is at 30% while chords or notes play. It is at full level in the count-in and in Click mode.

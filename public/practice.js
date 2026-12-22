@@ -216,7 +216,7 @@ export default (signal) => {
     unlight();
     show();
   });
-  const space = (e) => e.code === 'Space' && !e.target.closest('input, textarea, select, [contenteditable], [popover]');
+  const space = (e) => e.code === 'Space' && !e.target.closest('input, textarea, select, [contenteditable], dialog');
   addEventListener('keydown', (e) => space(e) && (e.preventDefault(), e.repeat || toggle()), { signal });
   addEventListener('keyup', (e) => space(e) && e.preventDefault(), { signal });
   loopBtn.addEventListener('click', () => {
@@ -239,6 +239,9 @@ export default (signal) => {
     if (b.dataset.sound) set('sound', (sound = b.dataset.sound));
     show();
   });
+  const sheet = box.querySelector('.options');
+  box.querySelector('[data-options]').addEventListener('click', () => sheet.showModal());
+  sheet.addEventListener('click', (e) => e.target === sheet && sheet.close());
   addEventListener('pagehide', stop, { signal });
   signal.addEventListener('abort', stop);
   show();

@@ -58,7 +58,7 @@ export default (signal) => {
   let dragged = false;
   panel.addEventListener('pointerdown', (e) => {
     if (!docked.matches || e.button > 0) return;
-    if (e.target.closest('button:not([data-hide]), svg, .panel-names, [popover]')) return;
+    if (e.target.closest('button:not([data-hide]), svg, .panel-names, dialog')) return;
     drag = { id: e.pointerId, y: e.clientY, dy: 0 };
     dragged = false;
   });
