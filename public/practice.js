@@ -2,13 +2,14 @@ import { get, set } from './store.js';
 
 export default (signal) => {
   const panel = document.querySelector('.chord-panel');
-  const box = document.getElementById('practice-controls');
-  if (!panel || !box) return;
+  const box = panel?.querySelector('.practice');
+  if (!box) return;
   const play = panel.querySelector('[data-play]');
   const halt = panel.querySelector('[data-stop]');
   const loopBtn = panel.querySelector('[data-loop]');
   const hear = box.querySelector('[data-hear]');
-  box.hidden = play.hidden = false;
+  const label = play.querySelector('[data-play-label]');
+  box.hidden = false;
 
   const slots = [...box.querySelectorAll('.strum [data-slot]')];
   const bars = [];
@@ -33,6 +34,7 @@ export default (signal) => {
     }
     spans.set(el, [first, bars.length]);
   }
+  const SOFT_CLICK = 0.3;
   const capo = Number(box.dataset.capo) || 0;
   const base = Number(box.dataset.bpm) || 80;
   const [beats, eighths] = { '3/4': [3, 2], '6/8': [2, 3] }[box.dataset.time] || [4, 2];
@@ -49,12 +51,12 @@ export default (signal) => {
   const eighth = () => 60 / bpm() / eighths;
   const at = (t, fn) => setTimeout(fn, Math.max(0, (t - ctx.currentTime) * 1000));
 
-  const click = (t, i) => {
+  const click = (t, i, gain = 1) => {
     const accent = i % beats === 0;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.frequency.value = accent ? 1000 : 800;
-    env.gain.setValueAtTime(accent ? 0.8 : 0.45, t);
+    env.gain.setValueAtTime(gain * (accent ? 0.8 : 0.45), t);
     env.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
     osc.connect(env).connect(bus);
     osc.start(t);
@@ -104,7 +106,7 @@ export default (signal) => {
 
   const songStep = (t, i) => {
     const j = i - lead;
-    if (i % eighths === 0) click(t, (j < 0 ? i : j) / eighths);
+    if (i % eighths === 0) click(t, (j < 0 ? i : j) / eighths, j >= 0 && sound === 'chords' ? SOFT_CLICK : 1);
     if (j < 0) return;
     const k = j % perBar;
     if (k === 0 && j > 0) {
@@ -158,11 +160,11 @@ export default (signal) => {
 
   const show = () => {
     document.documentElement.classList.toggle('is-playing', mode === 'song' || paused != null);
-    play.textContent = mode === 'song' ? 'Pause' : 'Play';
+    label.textContent = mode === 'song' ? 'Pause' : 'Play';
     halt.hidden = paused == null || mode === 'song';
     loopBtn.setAttribute('aria-pressed', loop);
     play.setAttribute('aria-pressed', mode === 'song');
-    hear?.setAttribute('aria-pressed', mode === 'strum');
+    hear.setAttribute('aria-pressed', mode === 'strum');
     box.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.speed === speed));
     box.querySelectorAll('[data-sound]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sound === sound));
   };
@@ -214,7 +216,7 @@ export default (signal) => {
     unlight();
     show();
   });
-  const space = (e) => e.code === 'Space' && !e.target.closest('input, textarea, select, [contenteditable]');
+  const space = (e) => e.code === 'Space' && !e.target.closest('input, textarea, select, [contenteditable], [popover]');
   addEventListener('keydown', (e) => space(e) && (e.preventDefault(), e.repeat || toggle()), { signal });
   addEventListener('keyup', (e) => space(e) && e.preventDefault(), { signal });
   loopBtn.addEventListener('click', () => {
@@ -229,7 +231,7 @@ export default (signal) => {
     },
     { signal },
   );
-  hear?.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
+  hear.addEventListener('click', () => (mode === 'strum' ? stop() : start('strum')));
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-speed], [data-sound]');
     if (!b) return;

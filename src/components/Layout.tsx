@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import type { Child } from 'hono/jsx';
-import { Search } from './Icons';
+import { Fork, Grid, Note, Search } from './Icons';
 
 type Props = { title: string; active?: 'songs' | 'chords' | 'tuner'; bare?: boolean; awake?: boolean; children: Child };
 
@@ -27,14 +27,17 @@ export const Layout = ({ title, active, bare, awake, children }: Props) => html`
     </head>
     <body data-awake={awake ? '' : undefined}>
       {!bare && (
-        <nav class="nav inline-none">
+        <nav class="nav">
           <a href="/" class="nav-link" aria-current={active === 'songs' ? 'page' : undefined}>
+            <Note />
             Songs
           </a>
           <a href="/chords" class="nav-link" aria-current={active === 'chords' ? 'page' : undefined}>
+            <Grid />
             Chords
           </a>
           <a href="/tuner" class="nav-link" aria-current={active === 'tuner' ? 'page' : undefined}>
+            <Fork />
             Tuner
           </a>
           <a href="/#search" class="nav-link nav-search" data-search-toggle aria-label="Search songs" title="Search songs">
@@ -42,7 +45,7 @@ export const Layout = ({ title, active, bare, awake, children }: Props) => html`
           </a>
         </nav>
       )}
-      <main class={bare ? 'main-bare' : 'main stack-2x'}>{children}</main>
+      <main class={bare ? undefined : 'main stack-2x'}>{children}</main>
     </body>
   </html>
 )}`;

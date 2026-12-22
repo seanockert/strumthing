@@ -6,11 +6,20 @@ export default (signal) => {
   const cards = [...panel.querySelectorAll('[data-chord-card]')];
   const hideBtn = panel.querySelector('[data-hide]');
   hideBtn.hidden = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   const pick = (key) => {
     if (!cards.some((c) => c.dataset.chordCard === key)) return;
     cards.forEach((c) => (c.hidden = c.dataset.chordCard !== key));
     panel.querySelectorAll('.panel-name').forEach((b) => b.setAttribute('aria-pressed', b.dataset.strum === key));
+    const names = panel.querySelector('.panel-names');
+    const on = names.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+    const box = names.getBoundingClientRect();
+    names.scrollBy({
+      left: on.left < box.left || on.right > box.right ? on.left - box.left - box.width / 3 : 0,
+      top: on.top < box.top || on.bottom > box.bottom ? on.top - box.top - box.height / 3 : 0,
+      behavior: still.matches ? 'auto' : 'smooth',
+    });
   };
   document.addEventListener(
     'click',
@@ -29,7 +38,6 @@ export default (signal) => {
   pick(cards[0]?.dataset.chordCard);
 
   const docked = matchMedia('(orientation: portrait), (max-width: 55.99rem)');
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const folded = () => panel.classList.contains('is-folded');
   const fold = (on) => {
     panel.classList.toggle('is-folded', on);
@@ -50,7 +58,7 @@ export default (signal) => {
   let dragged = false;
   panel.addEventListener('pointerdown', (e) => {
     if (!docked.matches || e.button > 0) return;
-    if (e.target.closest('button:not([data-hide]), svg, .panel-names')) return;
+    if (e.target.closest('button:not([data-hide]), svg, .panel-names, [popover]')) return;
     drag = { id: e.pointerId, y: e.clientY, dy: 0 };
     dragged = false;
   });

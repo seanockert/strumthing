@@ -1,4 +1,3 @@
-
 export const get = (key) => {
   try {
     return localStorage.getItem(key);
@@ -25,11 +24,6 @@ export function getList(key) {
 }
 
 export const setList = (key, list) => set(key, JSON.stringify([...new Set(list)]));
-
-try {
-  localStorage.removeItem('known-chords');
-  localStorage.removeItem('can-play-filter');
-} catch {}
 
 export function onShow(fn, signal) {
   fn();

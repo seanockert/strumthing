@@ -5,14 +5,7 @@ const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
 
 const load = (files: Record<string, string>): Song[] =>
   Object.entries(files)
-    .flatMap(([slug, text]) => {
-      try {
-        return [parse(slug, text)];
-      } catch (e) {
-        console.error(e);
-        return [];
-      }
-    })
+    .map(([slug, text]) => parse(slug, text))
     .sort(byTitle);
 
 export const groups = songGroups.map(({ id, title, files }) => ({ id, title, songs: load(files) }));

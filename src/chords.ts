@@ -17,7 +17,7 @@ function chord(
   barre?: Chord['barre'],
   baseFret = 1,
 ): Chord {
-  return barre ? { name, frets, fingers, barre, baseFret } : { name, frets, fingers, baseFret };
+  return { name, frets, fingers, barre, baseFret };
 }
 
 export const chords: Record<string, Chord> = {
@@ -64,12 +64,10 @@ export const chords: Record<string, Chord> = {
 
 export const roots = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-const easyChords: string[] = ['Em', 'C', 'G', 'D', 'A', 'E', 'Am', 'Dm'];
-
 export const chordGroups: { title: string; note?: string; ids: string[] }[] = [
-  { title: 'Basic chords', ids: easyChords },
+  { title: 'Basic chords', ids: ['Em', 'C', 'G', 'D', 'A', 'E', 'Am', 'Dm'] },
   { title: 'Sevenths', note: 'A bluesy sound. Good at the end of a line.', ids: ['G7', 'C7', 'D7', 'A7', 'E7', 'B7', 'Am7', 'Em7', 'Fmaj7'] },
-  { title: 'Sus and add', note: 'Dreamy sounds. Lift or add one finger.', ids: ['Dsus2', 'Dsus4', 'Asus2', 'Asus4', 'A7sus4', 'Cadd9'] },
+  { title: 'Sus, add and plus', note: 'Dreamy sounds. Lift, add or move one finger.', ids: ['Dsus2', 'Dsus4', 'Asus2', 'Asus4', 'A7sus4', 'Cadd9', 'G#+'] },
   { title: 'Slash chords', note: 'A different low note.', ids: ['D/F#', 'G/B', 'D/A', 'D6add9/F#'] },
   { title: 'Barre chords', note: 'One finger presses many strings.', ids: ['B', 'Bm', 'Cm', 'F', 'Fbarre', 'Fm', 'Gm'] },
 ];

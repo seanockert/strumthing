@@ -15,18 +15,12 @@ const SongCard = ({ song, chords }: { song: Song; chords: boolean }) => (
         {song.title}
       </h3>
       {song.artist && <p class="song-artist">{song.artist}</p>}
-      <div class="inline-half inline-wrap">
+      <div class="song-tags">
         {hasLyrics(song) && <span class="badge badge-soft">Lyrics</span>}
         {hasTab(song) && <span class="badge badge-soft">Tab</span>}
         {song.capo > 0 && <span class="badge">Capo {song.capo}</span>}
+        {chords && song.chords.map((c) => <span class="chip">{c}</span>)}
       </div>
-      {chords && (
-        <div class="inline-half inline-wrap">
-          {song.chords.map((c) => (
-            <span class="chip">{c}</span>
-          ))}
-        </div>
-      )}
     </a>
     <StarButton slug={song.slug} title={song.title} />
   </div>

@@ -1,4 +1,3 @@
-
 export const OPEN = [40, 45, 50, 55, 59, 64];
 
 export function detect(buf, sampleRate, min = 60, max = 500) {

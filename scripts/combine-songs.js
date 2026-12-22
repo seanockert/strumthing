@@ -14,7 +14,7 @@ if (existsSync(out) && !force) {
   process.exit(1);
 }
 
-const ORDER = ['title', 'artist', 'level', 'bpm', 'time', 'capo', 'strum', 'listen'];
+const ORDER = ['title', 'artist', 'bpm', 'time', 'capo', 'strum', 'listen'];
 const header = new Map();
 const bodies = [];
 for (const file of inputs) {

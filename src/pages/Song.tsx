@@ -1,9 +1,10 @@
+import type { Child } from 'hono/jsx';
 import { chords } from '../chords';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { Bolt, Drum, Note, Loop, Snail, Stop } from '../components/Icons';
+import { Back, Bolt, Headphones, Loop, Metronome, Note, Options, Pause, Play, Snail, Stop } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import { frets, type Line, type Segment, type Song, type TabLine, type Time } from '../parse';
+import { frets, type Line, type Segment, type Song, type TabLine } from '../parse';
 import { longestWord } from '../text';
 
 type ChordButtonProps = { name: string; class: string; bar?: number; change?: number };
@@ -51,29 +52,38 @@ const TabRow = ({ row, notes, s, width }: { row: string; notes: TabLine['tab'][n
   return <>{[...out, row.slice(from)]}</>;
 };
 
-const Tab = ({ line }: { line: TabLine }) => (
-  <div class="tab">
-    {line.tab.map((b, i) => (
-      <div class="tab-bar" data-tab={JSON.stringify(b.notes)} data-chords={b.chords.join(' ')}>
-        <div class="tab-chords">
-          {b.chords.map((c) => (
-            <ChordButton name={c} class="chord-name" />
-          ))}
+const tabSize = (line: TabLine) => {
+  const width = Math.max(...line.tab.map((b) => b.rows[0].length));
+  return { width, fit: width <= 10 ? 'short' : width <= 20 ? 'medium' : 'long' };
+};
+
+const Tab = ({ line }: { line: TabLine }) => {
+  const { width, fit } = tabSize(line);
+  return (
+    <div class={`tab tab-${fit}`} style={`--chars: ${width}`}>
+      {line.tab.map((b) => (
+        <div class="tab-bar" data-tab={JSON.stringify(b.notes)} data-chords={b.chords.join(' ')}>
+          {b.chords.length > 0 && (
+            <div class="tab-chords">
+              {b.chords.map((c) => (
+                <ChordButton name={c} class="chord-name" />
+              ))}
+            </div>
+          )}
+          <pre data-strings={line.strings.join('\n')}>
+            {b.rows.map((r, n) => (
+              <>
+                <TabRow row={r} notes={b.notes} s={5 - n} width={r.length} />
+                {n < b.rows.length - 1 && '\n'}
+              </>
+            ))}
+          </pre>
+          {b.lyric && <p class="tab-lyric">{b.lyric}</p>}
         </div>
-        <pre>
-          {b.rows.map((r, n) => (
-            <>
-              {i === 0 && `${line.strings[n]} `}
-              <TabRow row={r} notes={b.notes} s={5 - n} width={r.length} />
-              {n < b.rows.length - 1 && '\n'}
-            </>
-          ))}
-        </pre>
-        {b.lyric && <p class="tab-lyric">{b.lyric}</p>}
-      </div>
-    ))}
-  </div>
-);
+      ))}
+    </div>
+  );
+};
 
 const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
   'tab' in line ? (
@@ -118,40 +128,59 @@ const Strum = ({ pattern }: { pattern: string }) => (
   </button>
 );
 
-type PracticeProps = { bpm?: number; time?: Time; strum?: string; capo: number };
-const Practice = ({ bpm = 80, time = '4/4', strum, capo }: PracticeProps) => (
-  <>
+type ChoiceProps = { label: string; name: 'speed' | 'sound'; options: { value: string; text: string; icon: Child }[] };
+const Choice = ({ label, name, options }: ChoiceProps) => (
+  <div class="choice" role="group" aria-label={label}>
+    <span class="section-label">{label}</span>
+    <div class="segments">
+      {options.map((o) => (
+        <button type="button" {...{ [`data-${name}`]: o.value }} aria-pressed="false">
+          {o.icon}
+          {o.text}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const Practice = ({ song }: { song: Song }) => (
+  <div class="practice" data-bpm={song.bpm} data-time={song.time} data-capo={song.capo} hidden>
+    <Strum pattern={song.strum} />
     <div class="play-group">
-      <button type="button" class="play-button" data-play="" aria-pressed="false" hidden>
-        Play
+      <button type="button" class="play-button" data-play="" aria-pressed="false">
+        <Play />
+        <Pause />
+        <span data-play-label="">Play</span>
       </button>
-      <button type="button" class="loop-button" data-loop="" aria-pressed="false" aria-label="Loop" title="Loop the bar">
-        <Loop />
-      </button>
-      <button type="button" class="stop-button" data-stop="" aria-label="Stop" title="Stop" hidden>
+      <button type="button" class="tool-button" data-stop="" aria-label="Stop" title="Stop" hidden>
         <Stop />
       </button>
+      <button type="button" class="tool-button" data-loop="" aria-pressed="false" aria-label="Loop" title="Loop the bar">
+        <Loop />
+      </button>
+      <button type="button" class="tool-button" popovertarget="play-options" aria-label="Speed and sound" title="Speed and sound">
+        <Options />
+      </button>
     </div>
-    <div class="panel-tools" id="practice-controls" data-bpm={bpm} data-time={time} data-capo={capo} hidden>
-      <div class="speed-control" role="group" aria-label="Speed">
-        <button type="button" data-speed="slow" aria-pressed="true" aria-label="Slow" title="Slow">
-          <Snail />
-        </button>
-        <button type="button" data-speed="normal" aria-pressed="false" aria-label="Normal speed" title="Normal speed">
-          <Bolt />
-        </button>
-      </div>
-      <div class="sound-control" role="group" aria-label="Play-along sound">
-        <button type="button" data-sound="chords" aria-pressed="true" aria-label="Play the chords" title="Play the chords">
-          <Note />
-        </button>
-        <button type="button" data-sound="click" aria-pressed="false" aria-label="Click only" title="Click only">
-          <Drum />
-        </button>
-      </div>
-      {strum && <Strum pattern={strum} />}
+    <div class="options" id="play-options" popover="auto">
+      <Choice
+        label="Speed"
+        name="speed"
+        options={[
+          { value: 'slow', text: 'Slow', icon: <Snail /> },
+          { value: 'normal', text: 'Normal', icon: <Bolt /> },
+        ]}
+      />
+      <Choice
+        label="Sound"
+        name="sound"
+        options={[
+          { value: 'chords', text: 'Chords', icon: <Note /> },
+          { value: 'click', text: 'Click', icon: <Metronome /> },
+        ]}
+      />
     </div>
-  </>
+  </div>
 );
 
 const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
@@ -167,11 +196,12 @@ const ChordPanel = ({ song, list }: { song: Song; list: string[] }) => (
     <div class="panel-names" role="group" aria-label="Song chords">
       {list.map((k, i) => (
         <button type="button" class="panel-name" data-strum={k} aria-pressed={String(i === 0)} aria-label={chords[k].name}>
+          <span class="panel-label">{chords[k].name}</span>
           <ChordDiagram chord={chords[k]} capo={song.capo} />
         </button>
       ))}
     </div>
-    <Practice bpm={song.bpm} time={song.time} strum={song.strum} capo={song.capo} />
+    <Practice song={song} />
   </aside>
 );
 
@@ -216,26 +246,24 @@ export const SongPage = ({ song }: { song: Song }) => {
       <div class="song-page">
         <article class="song">
           <header class="song-header">
-            <a href="/" class="button back-link" aria-label="Songs" title="Songs">
-              ←
+            <a href="/" class="icon-button back-link" aria-label="Songs" title="Songs">
+              <Back />
             </a>
-            <h1>{song.title}</h1>
-            <StarButton slug={song.slug} title={song.title} />
-            {(song.artist || song.capo > 0 || song.listen) && (
-              <div class="song-meta">
-                {song.artist && <p class="song-by">{song.artist}</p>}
-                {song.capo > 0 && <span class="badge badge-capo">Capo {song.capo}</span>}
-                {song.listen && (
-                  <a href={song.listen} class="button icon-button" target="_blank" rel="noopener" aria-label="Listen" title="Listen">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" />
-                      <rect x="3" y="14" width="5" height="7" rx="2" />
-                      <rect x="16" y="14" width="5" height="7" rx="2" />
-                    </svg>
-                  </a>
-                )}
-              </div>
+            <div class="song-heading">
+              <h1>{song.title}</h1>
+              {(song.artist || song.capo > 0) && (
+                <p class="song-meta">
+                  {song.artist && <span class="song-by">{song.artist}</span>}
+                  {song.capo > 0 && <span class="badge">Capo {song.capo}</span>}
+                </p>
+              )}
+            </div>
+            {song.listen && (
+              <a href={song.listen} class="icon-button" target="_blank" rel="noopener" aria-label="Listen" title="Listen">
+                <Headphones />
+              </a>
             )}
+            <StarButton slug={song.slug} title={song.title} />
           </header>
 
           {song.sections.map((s) => (

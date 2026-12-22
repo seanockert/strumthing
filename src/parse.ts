@@ -1,4 +1,3 @@
-
 export type Segment = { chord?: string; text: string };
 export type TabBar = { chords: string[]; rows: string[]; notes: [number, number, number][]; lyric?: string };
 export type TabLine = { strings: string[]; tab: TabBar[] };

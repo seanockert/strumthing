@@ -1,4 +1,3 @@
-
 const ASSETS = [
   '/app.css',
   '/audio.js',
@@ -49,11 +48,14 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const save = (res) => {
-    if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
+    if (!res.ok) return res;
+    const copy = res.clone();
+    e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)));
     return res;
   };
   const fallback = (r) => r || (req.mode === 'navigate' ? caches.match('/') : Response.error());
   const net = fetch(req).then(save);
+  e.waitUntil(net.catch(() => {}));
   e.respondWith(
     new Promise((resolve) => {
       const slow = setTimeout(() => caches.match(req).then((r) => r && resolve(r)), 3000);

@@ -1,4 +1,3 @@
-
 (() => {
   const { strum, pluck, noteFor, parseFrets, GAP } = window.chordAudio;
 
@@ -94,6 +93,8 @@
     swipe.moved = true;
   }
 
+  let touch = false;
+
   function onTap(e) {
     const t = e.target;
     if (!(t instanceof Element) || e.button > 0) return;
@@ -109,6 +110,7 @@
 
     const btn = t.closest('[data-strum]');
     if (btn) {
+      if (touch && e.type === 'pointerdown') return;
       const svg = document.querySelector(`svg[data-chord="${CSS.escape(btn.dataset.strum)}"]`);
       if (svg) strumSvg(svg);
       return;
@@ -118,7 +120,7 @@
     if (chord) strumSvg(chord);
   }
 
-  document.addEventListener('pointerdown', onTap);
+  document.addEventListener('pointerdown', (e) => ((touch = e.pointerType === 'touch'), onTap(e)));
   document.addEventListener('pointermove', onMove);
   const endSwipe = (e) => {
     if (!swipe || e.pointerId !== swipe.id) return;
@@ -127,6 +129,5 @@
   };
   document.addEventListener('pointerup', endSwipe);
   document.addEventListener('pointercancel', endSwipe);
-  document.addEventListener('click', (e) => e.detail === 0 && onTap(e));
-
+  document.addEventListener('click', (e) => (e.detail === 0 || (touch && e.target.closest('[data-strum]'))) && onTap(e));
 })();

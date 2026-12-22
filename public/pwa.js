@@ -34,6 +34,6 @@ if ('serviceWorker' in navigator) {
     addEventListener('pagechange', wake);
   }
 
-  const HAPTIC = '.play-button, .strum, .star-toggle, .speed-control button, .panel-handle';
+  const HAPTIC = '.play-button, .strum, .star-toggle, .segments button, .tool-button, .panel-handle';
   document.addEventListener('click', (e) => e.target.closest?.(HAPTIC) && tick(), true);
 })();
