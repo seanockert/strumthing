@@ -77,11 +77,11 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
             stroke="currentColor"
           />
           {f < 0 && (
-            <text class="chord-mark chord-x" x={sx(s)} y={NUT - 20} text-anchor="middle" dominant-baseline="central">
+            <text class="chord-x" x={sx(s)} y={NUT - 20} text-anchor="middle" dominant-baseline="central">
               X
             </text>
           )}
-          {f === 0 && <path class="chord-mark chord-o" d={blob(sx(s), sx(s), NUT - 20, 9, s)} fill="none" stroke="currentColor" />}
+          {f === 0 && <path class="chord-o" d={blob(sx(s), sx(s), NUT - 20, 9, s)} fill="none" stroke="currentColor" />}
           {f > 0 && !inBarre(s) && (
             <g class="chord-dot">
               <path d={blob(sx(s), sx(s), fy(f), R, s + f)} />

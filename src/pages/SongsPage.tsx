@@ -51,7 +51,7 @@ export const SongsPage = () => (
     <p class="search-empty" hidden>
       No songs found
     </p>
-    <section class="stack song-group learning-group" hidden>
+    <section class="stack song-group" hidden>
       <h2>Learning</h2>
       <div class="song-grid" id="grid-learning"></div>
     </section>

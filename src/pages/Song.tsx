@@ -4,7 +4,7 @@ import { ChordDiagram } from '../components/ChordDiagram';
 import { Back, Bolt, Close, Headphones, Loop, Metronome, Note, Options, Pause, Play, Snail, Stop } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { StarButton } from '../components/StarButton';
-import { frets, type Line, type Segment, type Song, type TabLine } from '../parse';
+import { frets, type Line, type Segment, type Song, type TabBar, type TabLine } from '../parse';
 import { longestWord } from '../text';
 
 type ChordButtonProps = { name: string; class: string; bar?: number; change?: number };
@@ -40,12 +40,11 @@ const Bar = ({ bar, index }: { bar: string; index?: number }) => {
   );
 };
 
-type SongLineProps = { line: Line; first?: number; changes: Map<Segment, number>; timing?: [string, number][][] };
-const TabRow = ({ row, notes, s, width }: { row: string; notes: TabLine['tab'][number]['notes']; s: number; width: number }) => {
+const TabRow = ({ row, notes, s }: { row: string; notes: TabBar['notes']; s: number }) => {
   let from = 0;
   const out = [];
   for (const [at, f] of frets(row)) {
-    const n = notes.findIndex(([pos, str]) => str === s && Math.round(pos * width) === at);
+    const n = notes.findIndex(([pos, str]) => str === s && Math.round(pos * row.length) === at);
     out.push(row.slice(from, at), <b data-note={n}>{f}</b>);
     from = at + String(f).length;
   }
@@ -73,7 +72,7 @@ const Tab = ({ line }: { line: TabLine }) => {
           <pre data-strings={line.strings.join('\n')}>
             {b.rows.map((r, n) => (
               <>
-                <TabRow row={r} notes={b.notes} s={5 - n} width={r.length} />
+                <TabRow row={r} notes={b.notes} s={5 - n} />
                 {n < b.rows.length - 1 && '\n'}
               </>
             ))}
@@ -85,6 +84,7 @@ const Tab = ({ line }: { line: TabLine }) => {
   );
 };
 
+type SongLineProps = { line: Line; first?: number; changes: Map<Segment, number>; timing?: [string, number][][] };
 const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
   'tab' in line ? (
     <Tab line={line} />

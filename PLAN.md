@@ -73,6 +73,9 @@ In a lyric section, a bar line gives the bars of the lyric line below it, for pl
 Optional. Its chord order must match the line's chords (a chord held from the line before is not a new chord).
 No bar line: each chord in the line is one bar. A line with no chords is one bar of the held chord.
 
+`bars`: chords that share a bar, for songs with no bar lines. `{bars: D Cadd9 | F C}`: D and Cadd9 are one bar together, F and C also. All other chords stay one bar each. A bar can go on into the next line. A line with no chords then adds no bar: it is sung in the bar before it. An empty row ends this.
+`bpm` missing: 80. Set `bpm` (and `bars`) on each pasted song, or play-along does not match the singing.
+
 `strum` missing: down on each beat (`D - D - D - D -` in 4/4).
 
 Tab (finger-picking). Six rows, high e first, between `{sot}` and `{eot}`. Row labels (`e|`) are optional.
@@ -149,7 +152,7 @@ type Song = {
 };
 ```
 
-Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, section tags, `[Chord]`, `| bar |` lines. Ignore other tags.
+Parse supports only: `title`, `artist`, `bpm`, `bars`, `strum`, `capo`, `listen`, section tags, `[Chord]`, `| bar |` lines. Ignore other tags.
 
 ## UI rules (for a kid)
 
@@ -163,9 +166,9 @@ Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, sectio
 ## Look: pencil sketch
 
 - Font: Allo Medium and Bold (SIL OFL 1.1) in `public/fonts/`, with `ss01` (single-storey a) and `cv03` (tailed l). Tab stays monospace.
-- `scripts/sketch.js` makes `public/sketch.css`: borders, pencil fills, doodles, paper grain. Run `bun run sketch` after a change. Do not edit the output.
-- Borders are `border-image`, so the line keeps its width at all sizes. Use `border-image: var(--line-a)` (also `-b`, `-c`, `-pill`, `-on`) on an element with a 2px transparent border. Set it after `border`: `border` resets it.
-- Doodles are masks: `mask: var(--d-note)`. `--doodle` sets the color. Keep them few and away from the text.
+- `scripts/sketch.js` makes `public/sketch.css`: borders, pencil fills, doodles. Run `bun run sketch` after a change. Do not edit the output.
+- Borders are `border-image`, so the line keeps its width at all sizes. Use `border-image: var(--line-a)` (also `-b`, `-pill`, `-on`) on an element with a 2px transparent border. Set it after `border`: `border` resets it.
+- Doodles are masks: `mask: var(--d-note)`. `--doodle` sets the color. Keep them few: a note and an underline on each heading, rays on the nav, notes on the tuner.
 - No live SVG filters on elements: slow on iPad.
 - The theme colors are in `app.css` and `sketch.js`. Change both.
 

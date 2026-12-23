@@ -91,6 +91,23 @@ function parseTab(rows: string[], chordRow = '', lyricRow = ''): TabLine {
   return { strings: strings.every(Boolean) ? strings : STRINGS, tab };
 }
 
+// Bars for each line. Chords in `shared` groups are one bar together, also across lines. Other chords are one bar each.
+function groupBars(lines: string[][], shared: string[][]): string[][] {
+  const all = lines.flat();
+  let at = 0;
+  let end = 0;
+  return lines.map((own) => {
+    end += own.length;
+    const bars: string[] = [];
+    while (at < end) {
+      const group = shared.find((g) => g.every((c, k) => all[at + k] === c)) ?? [all[at]];
+      bars.push(group.join(' '));
+      at += group.length;
+    }
+    return bars;
+  });
+}
+
 const repeats = (line: string) => clamp(Number(line.match(/\(?x(\d+)\)?\s*$/i)?.[1] ?? 1), 1, 8);
 
 function sectionLabel(line: string): string | undefined {
@@ -138,12 +155,17 @@ export function parse(slug: string, text: string): Song {
 
   const written = new Set<Line>();
   const rows = text.split(/\r?\n/).map((r) => r.replace(/\t/g, '    '));
+  const stanzas = new Set<Line>(); // First lyric lines after an empty row
+  let gap = false;
   let inTab = false;
   let chordRow = '';
 
   for (let i = 0; i < rows.length; i++) {
     const line = rows[i].trim();
+    if (!line) gap = true;
     if (!line || line.startsWith('#')) continue;
+    const afterGap = gap;
+    gap = false;
 
     if (inTab && !/^\{\s*(end_of_tab|eot)\s*\}$/i.test(line)) {
       if (!TAB_ROW.test(line)) {
@@ -204,7 +226,9 @@ export function parse(slug: string, text: string): Song {
     } else {
       const segments = parseSegments(line);
       segments.forEach((s) => s.chord && addChord(s.chord));
-      current.lines.push({ segments });
+      const l = { segments };
+      if (afterGap) stanzas.add(l);
+      current.lines.push(l);
     }
   }
 
@@ -213,13 +237,19 @@ export function parse(slug: string, text: string): Song {
   const capo = Number.parseInt(meta.capo, 10);
   const bpm = Number.parseFloat(meta.bpm);
   const time = (['4/4', '3/4', '6/8'].includes(meta.time) ? meta.time : '4/4') as Time;
+  const shared = parseBars(meta.bars ?? '')
+    .map((b) => b.split(' '))
+    .sort((a, b) => b.length - a.length);
   let held: string | undefined;
   const lastChord = (bars: string[]) => bars.at(-1)?.split(' ').at(-1) ?? held;
   for (const s of sections) {
     const lyric = s.lines.some((l) => 'segments' in l);
+    const own = s.lines.map((l) => ('segments' in l ? l.segments.flatMap((g) => (g.chord ? [g.chord] : [])) : []));
+    const guess = groupBars(own, s.lines.some((l) => written.has(l)) ? [] : shared);
+    let sung = false;
     let bars: string[] = [];
     const lines: Line[] = [];
-    for (const l of s.lines) {
+    for (const [i, l] of s.lines.entries()) {
       if ('tab' in l) {
         held = lastChord(l.tab.flatMap((b) => b.chords));
         lines.push(l);
@@ -231,8 +261,10 @@ export function parse(slug: string, text: string): Song {
         else lines.push(l);
         continue;
       }
-      const own = l.segments.flatMap((g) => (g.chord ? [g.chord] : []));
-      const timing = bars.length ? bars : own.length ? own : held ? [held] : [];
+      sung = own[i].length > 0 || (sung && !stanzas.has(l));
+      // With {bars}, a line with no chords is sung in the bar before it
+      const guessed = own[i].length > 0 || (shared.length > 0 && sung);
+      const timing = bars.length ? bars : guessed ? guess[i] : held ? [held] : [];
       held = lastChord(timing);
       lines.push({ ...l, timing });
       bars = [];

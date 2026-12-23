@@ -22,18 +22,29 @@ export default (signal) => {
       const parts = (keys.length ? keys : [undefined]).map((key) => ({ key, el }));
       bars.push(Object.assign(parts, { notes: JSON.parse(el.dataset.tab) }));
     } else if (el.dataset.timing) {
-      for (const bar of JSON.parse(el.dataset.timing))
+      const timing = JSON.parse(el.dataset.timing);
+      for (const bar of timing)
         bars.push(
           bar.map(([key, k]) => {
-            const c = el.querySelector(`[data-change="${k}"]`) || (prev?.key === key ? prev.el : null);
-            return (prev = { key, el: c, line: el });
+            const c = document.querySelector(`[data-change="${k}"]`);
+            // A bar can go on into the next line. A held chord can be in the line before.
+            const ahead = c && el.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING;
+            return (prev = ahead
+              ? { key, el: c, lines: [c.closest('.lyric-line')] }
+              : { key, el: prev?.key === key ? prev.el : null, lines: [el] });
           }),
         );
+      const last = bars.at(-1);
+      if (!timing.length && last && !last.some((p) => p.lines?.includes(el))) (last.at(-1).lines ??= []).push(el);
+      continue;
     } else {
       bars.push((el.dataset.strum ? [el] : [...el.children]).map((c) => ({ key: c.dataset.strum, el: c })));
     }
     spans.set(el, [first, bars.length]);
   }
+  bars.forEach((parts, i) =>
+    parts.forEach((p) => p.lines?.forEach((l) => spans.set(l, [spans.get(l)?.[0] ?? i, i + 1]))),
+  );
   const SOFT_CLICK = 0.3;
   const capo = Number(box.dataset.capo) || 0;
   const base = Number(box.dataset.bpm) || 80;
@@ -90,14 +101,14 @@ export default (signal) => {
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const unlight = () => lit.splice(0).forEach((x) => x.classList.remove('is-now'));
-  const light = ({ key, el, line }, sec) => {
+  const light = ({ key, el, lines = [] }, sec) => {
     unlight();
-    lit = [el, line].filter(Boolean);
+    lit = [el, ...lines].filter(Boolean);
     lit.forEach((x) => x.classList.add('is-now'));
     fill?.cancel();
     fill = el && !still.matches ? el.animate({ backgroundSize: ['0% 100%', '100% 100%'] }, sec * 1000) : null;
     window.chordPanel?.pick(key);
-    const r = line || el.closest('.bars, .tab');
+    const r = lines[0] || el.closest('.bars, .tab');
     if (r === row) return;
     row = r;
     if (performance.now() < pauseUntil) return;
@@ -227,7 +238,7 @@ export default (signal) => {
     'click',
     (e) => {
       const el = !e.target.closest('button') && e.target.closest('[data-tab], .lyric-line[data-timing]');
-      if (el) start('song', spans.get(el));
+      if (spans.has(el)) start('song', spans.get(el));
     },
     { signal },
   );
