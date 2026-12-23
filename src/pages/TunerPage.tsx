@@ -26,7 +26,7 @@ export const TunerPage = () => (
         Start
       </button>
     </div>
-    <section class="stack">
+    <section class="stack tuner-group">
       <h2>Hear a string</h2>
       <div class="tuner-strings" role="group" aria-label="Hear a string">
         {STRINGS.map((s, i) => (

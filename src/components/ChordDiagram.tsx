@@ -15,6 +15,23 @@ const HIT_TOP = NUT - 40;
 const sx = (s: number) => LEFT + s * GAP;
 const fy = (f: number) => NUT + (f - 0.5) * FRET;
 
+// Small fixed offsets make the lines look hand-drawn. Same input, same drawing.
+const wonk = (n: number, amp: number) => Math.round(Math.sin(n * 12.9898 + 4.1) * amp * 10) / 10;
+
+const fretLine = (i: number) => {
+  const y = NUT + i * FRET;
+  const mid = sx(2.5) + wonk(i, 40);
+  return `M${sx(0) - 2 + wonk(i + 1, 2)} ${y + wonk(i + 2, 1.5)}Q${mid} ${y + wonk(i + 3, 3)} ${sx(5) + 2 + wonk(i + 4, 2)} ${y + wonk(i + 5, 1.5)}`;
+};
+
+// A round shape from x1 to x2 (centers) that is not a perfect circle or bar
+const blob = (x1: number, x2: number, y: number, r: number, seed: number) => {
+  const w = (n: number) => wonk(seed + n, r * 0.09);
+  const k = r * 0.56;
+  const [l, t, rt, b] = [x1 - r + w(1), y - r + w(2), x2 + r + w(3), y + r + w(4)];
+  return `M${x1} ${t}L${x2} ${t + w(5)}C${x2 + k} ${t + w(5)} ${rt} ${y - k} ${rt} ${y}C${rt} ${y + k} ${x2 + k} ${b} ${x2} ${b}L${x1} ${b + w(6)}C${x1 - k} ${b + w(6)} ${l} ${y + k} ${l} ${y}C${l} ${y - k} ${x1 - k} ${t} ${x1} ${t}z`;
+};
+
 const absFrets = (c: Chord) =>
   c.frets.map((f) => (f < 0 ? 'x' : f === 0 ? '0' : String(c.baseFret - 1 + f))).join(',');
 
@@ -38,12 +55,10 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
       </text>
 
       {Array.from({ length: FRETS + 1 }, (_, i) => (
-        <line
+        <path
           class={i === 0 && baseFret === 1 ? 'chord-nut' : 'chord-fret'}
-          x1={sx(0)}
-          x2={sx(5)}
-          y1={NUT + i * FRET}
-          y2={NUT + i * FRET}
+          d={fretLine(i)}
+          fill="none"
           stroke="currentColor"
           stroke-linecap="round"
         />
@@ -57,7 +72,7 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
       {frets.map((f, s) => (
         <g class="chord-string" data-string={String(s)} data-muted={f < 0 ? '' : undefined}>
           <path
-            d={`M${sx(s)} ${NUT}Q${sx(s)} ${NUT + (FRET * FRETS) / 2} ${sx(s)} ${NUT + FRET * FRETS}`}
+            d={`M${sx(s)} ${NUT}Q${sx(s) + wonk(s + 7, 3)} ${NUT + (FRET * FRETS) / 2} ${sx(s)} ${NUT + FRET * FRETS}`}
             fill="none"
             stroke="currentColor"
           />
@@ -66,10 +81,10 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
               X
             </text>
           )}
-          {f === 0 && <circle class="chord-mark chord-o" cx={sx(s)} cy={NUT - 20} r={9} fill="none" stroke="currentColor" />}
+          {f === 0 && <path class="chord-mark chord-o" d={blob(sx(s), sx(s), NUT - 20, 9, s)} fill="none" stroke="currentColor" />}
           {f > 0 && !inBarre(s) && (
             <g class="chord-dot">
-              <circle cx={sx(s)} cy={fy(f)} r={R} />
+              <path d={blob(sx(s), sx(s), fy(f), R, s + f)} />
               <text x={sx(s)} y={fy(f)} text-anchor="middle" dominant-baseline="central">
                 {fingers[s] || ''}
               </text>
@@ -80,13 +95,7 @@ export const ChordDiagram = ({ chord, size = 'sm', capo = 0 }: Props) => {
 
       {barre && (
         <g class="chord-barre">
-          <rect
-            x={sx(barre.from) - R}
-            y={fy(barre.fret) - R}
-            width={sx(barre.to) - sx(barre.from) + 2 * R}
-            height={2 * R}
-            rx={R}
-          />
+          <path d={blob(sx(barre.from), sx(barre.to), fy(barre.fret), R, 3)} />
           <text x={(sx(barre.from) + sx(barre.to)) / 2} y={fy(barre.fret)} text-anchor="middle" dominant-baseline="central">
             {fingers[barre.from] || ''}
           </text>

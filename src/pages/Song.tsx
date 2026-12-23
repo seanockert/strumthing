@@ -105,9 +105,9 @@ const SongLine = ({ line, first, changes, timing }: SongLineProps) =>
 const Stroke = ({ t }: { t: string }) => (
   <svg class="stroke" viewBox="0 0 24 32" aria-hidden="true">
     {t === '-' ? (
-      <circle cx="12" cy="16" r="3.5" />
+      <path d="M12.2 12.5c2 .1 3.4 1.6 3.3 3.6-.1 2-1.7 3.4-3.6 3.3-2-.1-3.4-1.7-3.3-3.6.1-1.9 1.6-3.4 3.6-3.3z" />
     ) : (
-      <path d="M8 3h8v13h6L12 29 2 16h6z" transform={t === 'U' ? 'rotate(180 12 16)' : undefined} />
+      <path d="M8.2 3.3c2.6-.4 5.2-.3 7.7-.1-.2 4.3.2 8.6.1 12.9 2 .1 3.9-.2 5.9-.1-3.1 4.5-6.5 8.7-9.8 13C8.7 24.8 5.3 20.5 2.2 16.1c1.9-.2 3.9 0 5.9-.1-.2-4.2.2-8.5.1-12.7z" transform={t === 'U' ? 'rotate(180 12 16)' : undefined} />
     )}
   </svg>
 );

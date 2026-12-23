@@ -1,5 +1,8 @@
 const ASSETS = [
   '/app.css',
+  '/sketch.css',
+  '/fonts/Allo-Medium.woff2',
+  '/fonts/Allo-Bold.woff2',
   '/audio.js',
   '/strings.js',
   '/panel.js',

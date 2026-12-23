@@ -9,7 +9,7 @@ export const Layout = ({ title, active, bare, awake, children }: Props) => html`
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-      <meta name="theme-color" content="#fff8ee" media="(prefers-color-scheme: light)" />
+      <meta name="theme-color" content="#fdf6ea" media="(prefers-color-scheme: light)" />
       <meta name="theme-color" content="#1c1712" media="(prefers-color-scheme: dark)" />
       <title>{title === 'Strumthing' ? title : `${title} · Strumthing`}</title>
       <link rel="manifest" href="/manifest.webmanifest" />
@@ -19,6 +19,9 @@ export const Layout = ({ title, active, bare, awake, children }: Props) => html`
       <meta name="apple-mobile-web-app-title" content="Strumthing" />
       <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+      <link rel="preload" href="/fonts/Allo-Medium.woff2" as="font" type="font/woff2" crossorigin="" />
+      <link rel="preload" href="/fonts/Allo-Bold.woff2" as="font" type="font/woff2" crossorigin="" />
+      <link rel="stylesheet" href="/sketch.css" />
       <link rel="stylesheet" href="/app.css" />
       <script src="/audio.js" defer></script>
       <script src="/strings.js" defer></script>

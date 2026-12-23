@@ -1,3 +1,16 @@
+@font-face {
+  font-family: Allo;
+  src: url('/fonts/Allo-Medium.woff2') format('woff2');
+  font-weight: 100 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Allo;
+  src: url('/fonts/Allo-Bold.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
 
 :root {
   --size-quarter: 0.1875rem;
@@ -5,22 +18,22 @@
   --size-base: 0.75rem;
   --size-2x: 1.5rem;
   --size-4x: 3rem;
-  --bg: hsl(35, 100%, 97%);
+  --bg: #fdf6ea;
   --bg-trans: color-mix(in srgb, var(--bg) 85%, transparent);
-  --surface: hsl(0, 0%, 100%);
+  --surface: hsl(40, 100%, 98%);
   --text: hsl(33, 22%, 10%);
   --muted: hsl(30, 10%, 38%);
-  --line: hsl(36, 33%, 85%);
+  --line: hsl(34, 15%, 68%);
   --primary: #0f766e;
   --primary-text: hsl(0, 0%, 100%);
   --selected-bg: hsl(170, 53%, 88%);
   --now-tint: color-mix(in srgb, var(--primary) 45%, var(--surface));
   --chord: hsl(175, 77%, 26%);
   --star: hsl(44, 100%, 44%);
-  --chip-bg: hsl(37, 30%, 89%);
-  --radius: 1rem;
+  --chip-bg: hsl(37, 40%, 90%);
+  --doodle: color-mix(in srgb, var(--text) 45%, var(--bg));
+  --radius: 0.9rem;
   --tap: 56px;
-  --shadow: 0 2px 0 var(--line);
 
   color-scheme: light dark;
 }
@@ -33,11 +46,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: hsl(30, 22%, 9%);
+    --bg: #1c1712;
     --surface: hsl(30, 20%, 14%);
     --text: hsl(36, 65%, 95%);
     --muted: hsl(32, 16%, 67%);
-    --line: hsl(30, 18%, 22%);
+    --line: hsl(30, 12%, 38%);
     --primary: hsl(172, 57%, 60%);
     --primary-text: hsl(173, 33%, 9%);
     --selected-bg: hsl(171, 29%, 18%);
@@ -89,9 +102,10 @@ a {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--grain), var(--bg);
   color: var(--text);
-  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: Allo, ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-feature-settings: 'ss01', 'cv03';
   font-weight: 500;
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
@@ -104,7 +118,7 @@ body::before {
   inset: 0 0 auto;
   z-index: 20;
   height: env(safe-area-inset-top);
-  background: var(--bg);
+  background: var(--grain), var(--bg);
 }
 
 h1,
@@ -158,7 +172,6 @@ p {
   background: var(--text);
   color: var(--bg);
   font-weight: 700;
-  box-shadow: var(--shadow);
 }
 
 .stack,
@@ -187,8 +200,8 @@ a {
   position: sticky;
   top: env(safe-area-inset-top);
   z-index: 10;
-  padding: var(--size-half) max(1rem, env(safe-area-inset-left));
-  background: var(--bg-trans);
+  padding: var(--size-half) 1rem var(--size-half) max(1.75rem, env(safe-area-inset-left));
+  background: var(--grain), var(--bg-trans);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -214,7 +227,9 @@ a {
   min-height: var(--tap);
   vertical-align: middle;
   padding-inline: clamp(var(--size-base), 5vw, var(--size-2x));
-  border-radius: 999px;
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
   font-size: 1.25rem;
   font-weight: 800;
   justify-content: center;
@@ -226,8 +241,17 @@ a {
 }
 
 .nav-link[aria-current='page'] {
-  background: var(--text);
+  border-image: var(--fill-ink);
   color: var(--bg);
+}
+
+.nav-link[aria-current='page']::before {
+  top: -0.3rem;
+  left: -1.05rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  background: var(--text);
+  mask: var(--d-rays);
 }
 
 @media (display-mode: standalone) {
@@ -257,8 +281,15 @@ a {
   }
 
   .nav-link[aria-current='page'] {
-    background: none;
+    border-image: none;
     color: var(--primary);
+  }
+
+  .nav-link[aria-current='page']::before {
+    inset: auto calc(50% - 1.5rem) -0.2rem;
+    width: 3rem;
+    height: 0.4rem;
+    mask: var(--d-under);
   }
 
   .main {
@@ -283,11 +314,11 @@ button {
   min-width: var(--tap);
   min-height: var(--tap);
   padding: 0 var(--size-2x);
-  border: 0;
+  border: 2px solid transparent;
+  border-image: var(--line-a);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface) padding-box;
   color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--line);
   font: inherit;
   font-size: 1.25rem;
   font-weight: 800;
@@ -312,9 +343,9 @@ button:active {
 .panel-name[aria-pressed='true'],
 .tool-button[aria-pressed='true'],
 .strum[aria-pressed='true'] {
-  background: var(--selected-bg);
+  border-image: var(--line-on);
+  background-color: var(--selected-bg);
   color: var(--text);
-  box-shadow: inset 0 0 0 3px var(--primary);
 }
 
 :focus-visible {
@@ -325,8 +356,9 @@ button:active {
 .card {
   padding: var(--size-2x);
   border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+  border: 2px solid transparent;
+  border-image: var(--line-a);
+  background: var(--surface) padding-box;
   text-decoration: none;
 }
 
@@ -335,8 +367,9 @@ button:active {
   align-items: center;
   min-height: 2.25rem;
   padding: 0 0.75rem;
+  border: 2px solid transparent;
+  border-image: var(--line-pill);
   border-radius: 999px;
-  background: var(--chip-bg);
   font-weight: 800;
 }
 
@@ -399,8 +432,8 @@ button:active {
   stroke-width: 4;
 }
 
-.chord-dot circle,
-.chord-barre rect {
+.chord-dot path,
+.chord-barre path {
   fill: var(--primary);
 }
 
@@ -475,8 +508,8 @@ button:active {
   min-width: 0;
   height: var(--tap);
   padding: 0;
+  border-image: none;
   background: none;
-  box-shadow: none;
   color: var(--text);
 }
 
@@ -535,10 +568,10 @@ button:active {
   align-items: stretch;
   overflow: hidden;
   padding-left: var(--gutter);
-  border: 2px solid var(--line);
+  border: 2px solid transparent;
+  border-image: var(--line-b);
   border-radius: var(--radius);
-  background: linear-gradient(var(--line), var(--line)) no-repeat var(--gutter) 0 / 1px 100%, var(--surface);
-  box-shadow: var(--shadow);
+  background: linear-gradient(var(--line), var(--line)) no-repeat var(--gutter) 0 / 1px 100%, var(--surface) padding-box;
 }
 
 .tab-short {
@@ -663,8 +696,8 @@ button.chord-name {
   margin-inline: -0.25em 0.15em;
   padding: 0 0.25em;
   border-radius: 0.5rem;
-  background: transparent;
-  box-shadow: none;
+  border-image: none;
+  background: none;
   color: var(--chord);
   font-size: clamp(1.5rem, 1rem + 2.5cqi, 1.875rem);
   font-weight: 900;
@@ -685,9 +718,6 @@ button.chord-name {
   min-height: 4rem;
   padding: 0 var(--size-quarter);
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
   font-size: max(
     1rem,
     min(2.5rem, 26cqi / var(--cols), (100cqi / var(--cols) - var(--size-base)) / (var(--len, 4) * 0.62 + 0.5))
@@ -698,13 +728,26 @@ button.chord-name {
   overflow: hidden;
 }
 
+/* Different lines side by side, so the drawing does not repeat */
+:is(.song-item, .bar, .panel-name, .picker-chord, .chord-tile, .tuner-strings button):nth-child(3n + 2):not([aria-pressed='true'], .is-heard) {
+  --line-a: var(--line-b);
+}
+
+:is(.song-item, .bar, .panel-name, .picker-chord, .chord-tile, .tuner-strings button):nth-child(3n):not([aria-pressed='true'], .is-heard) {
+  --line-a: var(--line-c);
+}
+
+.chip:nth-child(even) {
+  border-image: var(--line-pill-b);
+}
+
 .bar-split {
   display: grid;
   grid-template-rows: 1fr 1fr;
   gap: var(--size-quarter);
   padding: 0;
+  border-image: none;
   background: none;
-  box-shadow: none;
 }
 
 .bar-split .bar-chord {
@@ -723,8 +766,8 @@ button.is-tapped {
 
 @keyframes tap-flash {
   from {
-    background: var(--selected-bg);
-    box-shadow: inset 0 0 0 3px var(--primary);
+    border-image: var(--line-on);
+    background-color: var(--selected-bg);
   }
 }
 
@@ -743,8 +786,13 @@ button.is-tapped {
   gap: var(--size-half) var(--size-base);
   padding: 0 1rem max(var(--size-base), env(safe-area-inset-bottom));
   border-radius: var(--size-2x) var(--size-2x) 0 0;
-  background: var(--bg);
-  box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgb(0 0 0 / 0.08);
+  border: 0 solid transparent;
+  border-top-width: 2px;
+  border-image: var(--line-c);
+  border-image-width: 24px 24px 0;
+  border-image-outset: 1px 0 0;
+  background: var(--grain), var(--bg);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.06);
   touch-action: none;
   transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
   view-transition-name: chord-panel;
@@ -756,8 +804,8 @@ button.is-tapped {
   min-height: 1.25rem;
   margin-inline: -1rem;
   padding: 0;
+  border-image: none;
   background: none;
-  box-shadow: none;
   cursor: grab;
 }
 
@@ -797,10 +845,17 @@ button.is-tapped {
   display: flex;
   gap: var(--size-half);
   min-width: 0;
+  /* Room for the drawn lines, which go past the box */
+  margin: -3px;
+  padding: 3px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   touch-action: pan-x;
+}
+
+.panel-names::-webkit-scrollbar {
+  display: none;
 }
 
 .panel-name {
@@ -832,14 +887,14 @@ button.is-tapped {
   flex: 1;
   min-width: 0;
   padding-inline: var(--size-base);
-  background: var(--primary);
+  border-image: var(--fill-primary);
+  background: none;
   color: var(--primary-text);
-  box-shadow: none;
   font-weight: 900;
 }
 
 .play-button[aria-pressed='true'] {
-  background: var(--text);
+  border-image: var(--fill-ink);
   color: var(--bg);
 }
 
@@ -867,9 +922,13 @@ button.is-tapped {
   margin: 0;
   max-width: none;
   padding: 0;
-  border: 0;
+  border: 0 solid transparent;
+  border-top-width: 2px;
+  border-image: var(--line-b);
+  border-image-width: 24px 24px 0;
+  border-image-outset: 0;
   border-radius: var(--size-2x) var(--size-2x) 0 0;
-  background: var(--bg);
+  background: var(--grain), var(--bg);
   color: var(--text);
 }
 
@@ -904,22 +963,24 @@ button.is-tapped {
   grid-auto-columns: 1fr;
   gap: var(--size-quarter);
   padding: var(--size-quarter);
+  border: 2px solid transparent;
+  border-image: var(--line-c);
   border-radius: var(--radius);
-  background: var(--chip-bg);
+  background: var(--chip-bg) padding-box;
 }
 
 .segments button {
   padding: 0 var(--size-half);
   border-radius: calc(var(--radius) - var(--size-quarter));
+  border-image: none;
   background: none;
-  box-shadow: none;
   color: var(--muted);
   font-size: 1.125rem;
 }
 
 .segments [aria-pressed='true'] {
-  background: var(--surface);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+  border-image: var(--line-b);
+  background: var(--surface) padding-box;
   color: var(--text);
 }
 
@@ -1016,7 +1077,10 @@ button.is-tapped {
     gap: var(--size-base);
     padding: var(--size-base) max(1rem, env(safe-area-inset-right)) max(var(--size-base), env(safe-area-inset-bottom)) 1rem;
     border-radius: 0;
-    box-shadow: -1px 0 0 var(--line);
+    border-width: 0 0 0 2px;
+    border-image-width: 0 0 0 24px;
+    border-image-outset: 0 0 0 3px;
+    box-shadow: none;
     touch-action: auto;
   }
 
@@ -1080,10 +1144,9 @@ button.is-tapped {
 .bar.is-now,
 .bar-chord.is-now,
 button.chord-name.is-now {
-  background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 100% 100%,
+  background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 100% 100% border-box,
     var(--now-tint);
   color: var(--primary-text);
-  box-shadow: var(--shadow);
 }
 
 .tab-bar.is-now {
@@ -1161,7 +1224,7 @@ button.chord-name.is-now {
 }
 
 .picker-chord.is-minor {
-  background: var(--chip-bg);
+  background-color: var(--chip-bg);
   color: var(--chord);
 }
 
@@ -1190,9 +1253,10 @@ button.chord-name.is-now {
   width: 100%;
   min-height: var(--tap);
   padding-inline: var(--size-2x);
-  border: 2px solid var(--line);
+  border: 2px solid transparent;
+  border-image: var(--line-pill);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--surface) padding-box;
   color: var(--text);
   font: inherit;
   font-size: 1.25rem;
@@ -1200,7 +1264,7 @@ button.chord-name.is-now {
 
 .search input:focus {
   outline: 3px solid var(--primary);
-  border-color: transparent;
+  outline-offset: 3px;
 }
 
 .search-empty {
@@ -1238,7 +1302,7 @@ button.chord-name.is-now {
   .nav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    padding: var(--size-half);
+    padding: var(--size-half) var(--size-half) var(--size-half) 1.25rem;
   }
 
   .nav-link {
@@ -1264,7 +1328,7 @@ button.chord-name.is-now {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--size-half);
+  gap: 0.6rem 0.55rem;
 }
 
 .song-tags:empty {
@@ -1374,8 +1438,10 @@ button.chord-name.is-now {
   position: relative;
   width: min(100%, 32rem);
   height: 3.5rem;
+  border: 2px solid transparent;
+  border-image: var(--line-pill);
   border-radius: 999px;
-  background: var(--chip-bg);
+  background: var(--chip-bg) padding-box;
 }
 
 .tuner-meter::before {
@@ -1421,15 +1487,15 @@ button.chord-name.is-now {
   align-self: center;
   min-width: 10rem;
   min-height: 72px;
-  background: var(--primary);
+  border-image: var(--fill-primary);
+  background: none;
   color: var(--primary-text);
-  box-shadow: none;
   font-size: 1.75rem;
   font-weight: 900;
 }
 
 .tuner-start[aria-pressed='true'] {
-  background: var(--text);
+  border-image: var(--fill-ink);
   color: var(--bg);
 }
 
@@ -1456,8 +1522,8 @@ button.chord-name.is-now {
 }
 
 .tuner-strings .is-heard {
-  background: var(--selected-bg);
-  box-shadow: inset 0 0 0 3px var(--primary);
+  border-image: var(--line-on);
+  background-color: var(--selected-bg);
 }
 
 @media (max-width: 30rem) {
@@ -1593,21 +1659,16 @@ button.chord-name.is-now {
   @media (hover: hover) {
     .song-card,
     .chord-tile {
-      transition: transform 0.15s, box-shadow 0.15s;
+      transition: transform 0.15s;
     }
 
     .song-item:hover {
-      transform: translateY(-3px);
+      transform: translateY(-3px) rotate(-0.4deg);
       transition-duration: 0.15s;
     }
 
-    .song-item:hover .song-card,
     .chord-tile:hover {
-      box-shadow: 0 5px 0 var(--line), inset 0 0 0 2px var(--line);
-    }
-
-    .chord-tile:hover {
-      transform: translateY(-3px);
+      transform: translateY(-3px) rotate(-0.4deg);
     }
 
     .song-item:has(.song-card:active) {
@@ -1659,4 +1720,102 @@ button.chord-name.is-now {
     opacity: 0;
     transform: scale(1.5);
   }
+}
+
+@media (display-mode: standalone) {
+  .nav {
+    padding-left: var(--size-half);
+  }
+}
+
+/* Doodles */
+.nav-link[aria-current='page']::before,
+:is(.song-group, .chord-group, .tuner-group)::after,
+.tuner::before,
+.tuner::after,
+.song::after,
+h2:not(.section-label)::after {
+  content: '';
+  position: absolute;
+  background: var(--doodle);
+  pointer-events: none;
+}
+
+h2:not(.section-label) {
+  position: relative;
+  align-self: flex-start;
+  width: fit-content;
+}
+
+h2:not(.section-label)::after {
+  right: -2.25rem;
+  bottom: -0.55rem;
+  width: 6.5rem;
+  height: 0.85rem;
+  mask: var(--d-swoosh);
+}
+
+:is(.song-group, .chord-group, .tuner-group) {
+  position: relative;
+}
+
+:is(.song-group, .chord-group, .tuner-group)::after {
+  top: -0.35rem;
+  right: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  rotate: 8deg;
+  mask: var(--d-beam);
+}
+
+:is(.song-group, .chord-group):nth-of-type(4n + 2)::after {
+  rotate: -10deg;
+  mask: var(--d-note);
+}
+
+:is(.song-group, .chord-group):nth-of-type(4n + 3)::after,
+.tuner-group::after {
+  rotate: 14deg;
+  mask: var(--d-pick);
+}
+
+:is(.song-group, .chord-group):nth-of-type(4n)::after {
+  rotate: 6deg;
+  mask: var(--d-clef);
+}
+
+.song::after {
+  position: static;
+  align-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  rotate: -6deg;
+  mask: var(--d-beam);
+}
+
+.tuner {
+  position: relative;
+}
+
+.tuner::before,
+.tuner::after {
+  top: 1.75rem;
+  left: 12%;
+  width: clamp(2.25rem, 8vw, 4rem);
+  height: clamp(2.25rem, 8vw, 4rem);
+  rotate: -12deg;
+  mask: var(--d-note);
+  transition: background-color 0.2s;
+}
+
+.tuner::after {
+  top: 3.5rem;
+  right: 12%;
+  left: auto;
+  rotate: 10deg;
+  mask: var(--d-beam);
+}
+
+.tuner.is-in-tune {
+  --doodle: var(--primary);
 }

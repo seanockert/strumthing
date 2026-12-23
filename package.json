@@ -5,6 +5,7 @@
     "dev": "wrangler dev --port 8790",
     "deploy": "wrangler deploy",
     "typecheck": "node scripts/song-index.js && tsc --noEmit",
+    "sketch": "node scripts/sketch.js",
     "songs:combine": "node scripts/combine-songs.js"
   },
   "repository": {

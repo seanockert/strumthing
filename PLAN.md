@@ -158,7 +158,16 @@ Parse supports only: `title`, `artist`, `bpm`, `strum`, `capo`, `listen`, sectio
 - Few controls per screen. Controls that he seldom changes go in a sheet.
 - High contrast. Dark mode supported.
 - Fluid type with `clamp()`. Works from 320px phone to desktop.
-- Icons: one 24px outline set (Lucide shapes) in `Icons.tsx`. Play, Pause and Stop are solid.
+- Icons: one 24px outline set (Lucide shapes, drawn by hand) in `Icons.tsx`. Play, Pause and Stop are solid.
+
+## Look: pencil sketch
+
+- Font: Allo Medium and Bold (SIL OFL 1.1) in `public/fonts/`, with `ss01` (single-storey a) and `cv03` (tailed l). Tab stays monospace.
+- `scripts/sketch.js` makes `public/sketch.css`: borders, pencil fills, doodles, paper grain. Run `bun run sketch` after a change. Do not edit the output.
+- Borders are `border-image`, so the line keeps its width at all sizes. Use `border-image: var(--line-a)` (also `-b`, `-c`, `-pill`, `-on`) on an element with a 2px transparent border. Set it after `border`: `border` resets it.
+- Doodles are masks: `mask: var(--d-note)`. `--doodle` sets the color. Keep them few and away from the text.
+- No live SVG filters on elements: slow on iPad.
+- The theme colors are in `app.css` and `sketch.js`. Change both.
 
 ## Screens
 
